@@ -1,0 +1,47 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/post-2f425/public/data/post_beneficio_scores/{playerId} {
+      function hasValidPlayerData() {
+        return request.auth != null
+          && request.resource.data.keys().hasOnly([
+            "name",
+            "points",
+            "correct",
+            "wrong",
+            "games",
+            "uid",
+            "updatedAt"
+          ])
+          && request.resource.data.keys().hasAll([
+            "name",
+            "points",
+            "correct",
+            "wrong",
+            "games",
+            "uid",
+            "updatedAt"
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.name.size() <= 28
+          && request.resource.data.points is int
+          && request.resource.data.points >= 0
+          && request.resource.data.correct is int
+          && request.resource.data.correct >= 0
+          && request.resource.data.wrong is int
+          && request.resource.data.wrong >= 0
+          && request.resource.data.games is int
+          && request.resource.data.games >= 0
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      allow read: if true;
+      allow create: if hasValidPlayerData();
+      allow update: if hasValidPlayerData()
+        && resource.data.uid == request.auth.uid;
+    }
+  }
+}

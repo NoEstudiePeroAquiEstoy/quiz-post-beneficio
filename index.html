@@ -1245,7 +1245,6 @@
     import {
       getAuth,
       signInAnonymously,
-      signInWithCustomToken,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
@@ -1257,6 +1256,15 @@
       onSnapshot,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBo8q5GnXJKWlW8Nk1no1DHB31VyaqhjZQ",
+      authDomain: "post-2f425.firebaseapp.com",
+      projectId: "post-2f425",
+      storageBucket: "post-2f425.firebasestorage.app",
+      messagingSenderId: "260333670276",
+      appId: "1:260333670276:web:cb5400b23eb4553c4997d1"
+    };
 
     // =========================================================================
     // 1. BANCO DE 300 PREGUNTAS ORIGINALES (60 POR NIVEL)
@@ -2924,7 +2932,7 @@
       playerName: "",
       cloudReady: false,
       db: null,
-      appId: typeof __app_id !== "undefined" ? __app_id : "default-app-id",
+      appId: FIREBASE_CONFIG.projectId,
       leaderboard: [],
       localFallbackScores: {},
       currentLevel: null,
@@ -3013,21 +3021,12 @@
 
     async function initCloudSync() {
       try {
-        if (typeof __firebase_config === "undefined" || !__firebase_config) {
-          throw new Error("Configuración en la nube no disponible en este entorno.");
-        }
-
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
+        const app = initializeApp(FIREBASE_CONFIG);
         const auth = getAuth(app);
         const db = getFirestore(app);
         state.db = db;
 
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
+        await signInAnonymously(auth);
 
         onAuthStateChanged(auth, (user) => {
           state.user = user;

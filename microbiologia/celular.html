@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNMSM — Microbiología de los Alimentos | Versión celular</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0f2942;
+      --teal: #0d9488;
+      --surface: #f4f7fa;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--surface);
+      color: #0f172a;
+    }
+    .header-grad {
+      background: linear-gradient(135deg, #0b1e33 0%, #123659 60%, #0b6e68 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 10px 26px -8px rgba(15, 41, 66, 0.08), 0 2px 6px -1px rgba(15, 41, 66, 0.04);
+    }
+    .lvl-active {
+      background: linear-gradient(135deg, #0f2942 0%, #0d9488 100%);
+      color: #ffffff;
+      border-color: transparent !important;
+      box-shadow: 0 8px 18px -6px rgba(13, 148, 136, 0.5);
+    }
+    .opt-hover:hover {
+      border-color: #0d9488;
+      background-color: #f0fdfa;
+    }
+    .opt-picked {
+      border-color: #0f2942 !important;
+      background-color: #e6f4f1 !important;
+      box-shadow: inset 0 0 0 1px #0d9488;
+    }
+    @media (max-width: 640px) {
+      header .max-w-5xl { padding-top: 14px; padding-bottom: 14px; }
+      header h1 { font-size: 1.25rem; line-height: 1.2; }
+      header .mt-2\.5 { margin-top: 10px; }
+      header button { min-height: 40px; }
+      main { padding: 10px 10px 16px !important; }
+      main > div:first-child { position: sticky; top: 0; z-index: 20; margin-bottom: 10px; }
+      main > div:first-child > div:last-child { width: 100%; justify-content: space-between; }
+      main > div:first-child select { max-width: 72px; }
+      #stageArea > div { border-radius: 18px; padding: 14px !important; }
+      #stageArea .grid.grid-cols-1.md\:grid-cols-2,
+      #stageArea .sm\:grid-cols-2 { grid-template-columns: 1fr !important; }
+      #stageArea button { min-height: 42px; }
+      #stageArea .mt-6.pt-4 {
+        position: sticky;
+        bottom: 8px;
+        z-index: 15;
+        margin: 16px -14px -14px;
+        padding: 10px 14px;
+        border-radius: 0 0 18px 18px;
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: 0 -8px 20px rgba(15, 41, 66, 0.08);
+        backdrop-filter: blur(8px);
+      }
+      #stageArea .mt-6.pt-4 > div:last-child {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      #stageArea .mt-6.pt-4 > div:last-child button {
+        width: 100%;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- CABECERA LIMPIA -->
+  <header class="header-grad text-white no-print">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            UNMSM — Microbiología de los Alimentos
+          </h1>
+          <div class="mt-2.5 flex flex-wrap items-center gap-2">
+            <button onclick="focusParticipantPanel()" class="px-4 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs sm:text-sm font-extrabold transition shadow-sm">
+              Comenzar a responder
+            </button>
+            <button onclick="rotateVariant()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition">
+              Alternar orden / variantes
+            </button>
+            <button onclick="openSummaryView()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition">
+              Ver avance y errores
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL DE PARTICIPANTE Y AVANCE -->
+        <div id="participantCard" class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5 w-full md:w-[330px]">
+          <div class="flex items-center justify-between gap-2 text-xs text-teal-100 font-semibold mb-2">
+            <span>Participante activo</span>
+            <span id="activeSeedBadge" class="px-2 py-0.5 rounded bg-white/15 text-white font-mono text-[11px]">Variante #1</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="participantSelect" onchange="selectParticipant(this.value)"
+              class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-white/20 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-teal-300">
+            </select>
+            <button onclick="toggleNewParticipantForm()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+              + Nuevo
+            </button>
+          </div>
+
+          <div id="newParticipantBox" class="hidden mt-2.5 flex items-center gap-1.5">
+            <input id="newParticipantName" type="text" placeholder="Nombre del participante..."
+              onkeydown="if(event.key==='Enter') registerParticipant()"
+              class="flex-1 px-2.5 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-medium focus:outline-none" />
+            <button onclick="registerParticipant()" class="px-3 py-1.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-extrabold transition">
+              Inscribir
+            </button>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-white/15">
+            <div class="flex items-center justify-between text-xs text-teal-100 mb-1">
+              <span>Avance en Nivel <span id="hdrLvlNum">1</span></span>
+              <span id="hdrProgressLabel" class="font-bold text-white">0 / 30</span>
+            </div>
+            <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+              <div id="hdrProgressBar" class="h-full bg-teal-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div id="hdrGlobalStats" class="text-[11px] text-teal-100/90 mt-1.5">
+              Aciertos nivel: 0 · Total general: 0/90
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE LOS 3 NIVELES -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-5">
+        <button id="tabLvl1" onclick="switchLevel(1)" class="text-left p-3.5 rounded-2xl border border-white/20 bg-white/5 hover:bg-white/10 transition flex items-start gap-3">
+          <span class="w-8 h-8 rounded-xl bg-teal-400/20 border border-teal-200/40 text-teal-100 font-extrabold text-sm flex items-center justify-center shrink-0">1</span>
+          <div>
+            <div class="font-bold text-sm">Nivel 1 · Fundamentos (30)</div>
+            <p class="text-xs text-slate-200/90 mt-0.5">Teoría accesible, opción de observar teoría y explicación al responder.</p>
+          </div>
+        </button>
+
+        <button id="tabLvl2" onclick="switchLevel(2)" class="text-left p-3.5 rounded-2xl border border-white/20 bg-white/5 hover:bg-white/10 transition flex items-start gap-3">
+          <span class="w-8 h-8 rounded-xl bg-teal-400/20 border border-teal-200/40 text-teal-100 font-extrabold text-sm flex items-center justify-center shrink-0">2</span>
+          <div>
+            <div class="font-bold text-sm">Nivel 2 · Práctica Guiada (30)</div>
+            <p class="text-xs text-slate-200/90 mt-0.5">Consejo previo, bloques V/F de 5 ítems con análisis, cuadros poblados y cálculos.</p>
+          </div>
+        </button>
+
+        <button id="tabLvl3" onclick="switchLevel(3)" class="text-left p-3.5 rounded-2xl border border-white/20 bg-white/5 hover:bg-white/10 transition flex items-start gap-3">
+          <span class="w-8 h-8 rounded-xl bg-teal-400/20 border border-teal-200/40 text-teal-100 font-extrabold text-sm flex items-center justify-center shrink-0">3</span>
+          <div>
+            <div class="font-bold text-sm">Nivel 3 · Evaluación Superior (30)</div>
+            <p class="text-xs text-slate-200/90 mt-0.5">Preguntas tipo examen, bloques V/F de 10 ítems, cuadros completos y cálculos.</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- Barra de navegación de pregunta 1 a 30 -->
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 mb-5 card-shadow flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="levelBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">Nivel 1</span>
+        <span id="qCounterText" class="text-sm font-bold text-slate-800">Pregunta 1 de 30</span>
+        <span id="qTypePill" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold"></span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="prevQuestion()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+          ← Anterior
+        </button>
+        <select id="qJumpSelect" onchange="jumpToQuestion(Number(this.value))"
+          class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+        <button id="nextTopBtn" onclick="nextQuestion()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition">
+          Siguiente →
+        </button>
+      </div>
+    </div>
+
+    <div id="stageArea"></div>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print">
+    UNMSM — Microbiología de los Alimentos · Seguimiento de participantes y 3 niveles de práctica.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // BANCO GENERALIZADO DE 90 PREGUNTAS (30 NIVEL 1 · 30 NIVEL 2 · 30 NIVEL 3)
+    // Nota: Ningún texto de pregunta o cuadro incluye nombres de tablas del PDF.
+    // Todas las tablas vienen con datos completos de referencia y campos claros.
+    // =========================================================================
+
+    const BANK = {
+      1: [
+        // NIVEL 1 (30 preguntas introductorias con botón "Observar teoría" y teoría al responder)
+        {
+          id: 'N1-01', type: 'vf', topic: 'Microorganismos indicadores de calidad',
+          prompt: 'Verdadero o Falso: Los microorganismos indicadores de calidad o vida útil muestran una correlación negativa con la calidad del producto cuando proliferan en exceso.',
+          ans: true,
+          theory: 'Cuando un microorganismo alterante o sus metabolitos crecen por encima de lo esperado en un alimento susceptible, la calidad y vida útil disminuyen. Ejemplos del curso son bacterias lácticas en cervezas/vinos o levaduras en concentrados.'
+        },
+        {
+          id: 'N1-02', type: 'mcq', topic: 'Coliformes',
+          prompt: '¿Qué características morfológicas y bioquímicas identifican a los coliformes en el temario?',
+          options: [
+            'Bacilos Gram negativos asporógenos que fermentan la lactosa en 48 horas y forman colonias oscuras con brillo metálico',
+            'Cocos Gram positivos esporulados que fermentan sacarosa en 5 minutos',
+            'Bacilos Gram positivos anaerobios estrictos que no crecen en medios selectivos',
+            'Hongos filamentosos productores de aflatoxinas'
+          ],
+          correct: 0,
+          theory: 'Los coliformes son bacilos Gram negativos no esporulados que fermentan lactosa en 48 h (produciendo gas y ácido, y colonias oscuras con brillo metálico en medios selectivos) e incluyen Citrobacter, Enterobacter, Klebsiella y Escherichia.'
+        },
+        {
+          id: 'N1-03', type: 'fill', topic: 'Géneros de coliformes',
+          prompt: 'Completa los 4 géneros de Enterobacteriaceae que comprenden los coliformes: (1) __________, (2) __________, (3) __________ y (4) __________.',
+          blanks: [
+            { n: '(1)', ans: ['citrobacter'], show: 'Citrobacter' },
+            { n: '(2)', ans: ['enterobacter'], show: 'Enterobacter' },
+            { n: '(3)', ans: ['klebsiella'], show: 'Klebsiella' },
+            { n: '(4)', ans: ['escherichia'], show: 'Escherichia' }
+          ],
+          theory: 'La familia Enterobacteriaceae agrupa los 4 géneros clásicos de coliformes: Citrobacter, Enterobacter, Klebsiella y Escherichia.'
+        },
+        {
+          id: 'N1-04', type: 'vf', topic: 'Indicador fecal histórico',
+          prompt: 'Verdadero o Falso: Escherichia coli fue el primer indicador fecal empleado para detectar contaminación fecal en aguas y estimar el riesgo de patógenos intestinales.',
+          ans: true,
+          theory: 'Históricamente, E. coli se utilizó primero en el control de contaminación fecal de aguas para alertar sobre la posible presencia de microorganismos patógenos intestinales.'
+        },
+        {
+          id: 'N1-05', type: 'mcq', topic: 'Relación indicador y patógeno',
+          prompt: 'En la relación ideal entre microorganismo indicador y patógeno de relevancia en seguridad alimentaria, ¿qué se espera del indicador?',
+          options: [
+            'Estar en número mayor mientras exista el patógeno y persistir igual o ligeramente más tiempo',
+            'Desaparecer antes que el patógeno para evitar descartar lotes',
+            'Mantenerse siempre en menor cantidad que el patógeno',
+            'Estar ausente incluso cuando haya contaminación patógena'
+          ],
+          correct: 0,
+          theory: 'Si el indicador desaparece antes que el patógeno, una prueba negativa podría dar falsa seguridad; por ello conviene que supere en número al patógeno mientras este exista y persista igual o un poco más.'
+        },
+        {
+          id: 'N1-06', type: 'vf', topic: 'Bifidobacterium',
+          prompt: 'Verdadero o Falso: La presencia de Bifidobacterium en el agua sugiere contaminación fecal reciente debido a que son bacterias Gram positivas anaerobias estrictas que mueren rápido con el oxígeno.',
+          ans: true,
+          theory: 'Bifidobacterium son bacterias Gram positivas anaerobias estrictas muy abundantes en heces; como mueren con rapidez al exponerse al oxígeno, su presencia en agua indica contaminación fecal reciente.'
+        },
+        {
+          id: 'N1-07', type: 'mcq', topic: 'Fundamentos del sistema HACCP',
+          prompt: '¿Sobre qué bases operativas debe implementarse el sistema HACCP?',
+          options: [
+            'Sobre BPM (Buenas Prácticas de Manufactura) y POES (Procesos Operativos Estandarizados de Saneamiento)',
+            'De manera aislada sin higiene ni saneamiento previo',
+            'Únicamente mediante muestreo del producto final una vez al año',
+            'Exclusivamente mediante congelación a -80 °C'
+          ],
+          correct: 0,
+          theory: 'HACCP es un sistema preventivo de inocuidad que requiere como base las BPM, los POES y el compromiso/decisión gerencial.'
+        },
+        {
+          id: 'N1-08', type: 'fill', topic: 'Origen del sistema HACCP',
+          prompt: 'Completa el contexto del sistema HACCP: significa Análisis de (1) __________ y Puntos de (2) __________ Críticos; se inició en la década de los (3) __________ con Pillsbury y la (4) __________.',
+          blanks: [
+            { n: '(1)', ans: ['peligros'], show: 'Peligros' },
+            { n: '(2)', ans: ['control'], show: 'Control' },
+            { n: '(3)', ans: ['60', 'sesenta', '1960'], show: '60 (años 60)' },
+            { n: '(4)', ans: ['nasa'], show: 'NASA' }
+          ],
+          theory: 'HACCP nació en los años 60 en el marco de programas espaciales (Pillsbury, NASA y Ejército de EE. UU.) para prevenir enfermedades transmitidas por alimentos.'
+        },
+        {
+          id: 'N1-09', type: 'vf', topic: 'Límite crítico y desviación',
+          prompt: 'Verdadero o Falso: Un límite crítico diferencia la aceptabilidad de la inaceptabilidad en una fase, y su incumplimiento constituye una desviación.',
+          ans: true,
+          theory: 'El límite crítico fija el criterio (temperatura, tiempo, pH, aw, etc.) que delimita lo aceptable de lo inaceptable en un PCC; al incumplirse ocurre una desviación.'
+        },
+        {
+          id: 'N1-10', type: 'mcq', topic: 'Secuencia de pasos HACCP',
+          prompt: '¿Qué actividad corresponde al 5.° paso en la aplicación del sistema HACCP?',
+          options: [
+            'Confirmación "in situ" del diagrama de flujo',
+            'Establecimiento de registros (Principio 7)',
+            'Establecimiento de límites críticos (Principio 3)',
+            'Diseño del logotipo comercial'
+          ],
+          correct: 0,
+          theory: 'Los 5 primeros pasos son preliminares: 1) Formación del equipo HACCP, 2) Descripción del producto, 3) Determinación del uso previsto, 4) Elaboración del diagrama de flujo y 5) Confirmación "in situ" del diagrama de flujo.'
+        },
+        {
+          id: 'N1-11', type: 'vf', topic: 'Legislación sanitaria y salud pública',
+          prompt: 'Verdadero o Falso: La protección de la salud es de interés público y está prohibida cualquier actividad con alimentos alterados, contaminados, adulterados o falsificados.',
+          ans: true,
+          theory: 'La legislación sanitaria establece que proteger la salud es de interés público, corresponde al Estado regularla y vigilarla, y prohíbe operar con alimentos alterados, contaminados, adulterados o falsificados.'
+        },
+        {
+          id: 'N1-12', type: 'mcq', topic: 'Registro Sanitario',
+          prompt: '¿Qué productos NO requieren Registro Sanitario según el reglamento de vigilancia y control sanitario de alimentos y bebidas?',
+          options: [
+            'Alimentos y bebidas en estado natural (como frutas, hortalizas, granos, carnes y huevos), estén o no envasados',
+            'Bebidas gaseosas industrializadas con aditivos alimentarios',
+            'Conservas y embutidos elaborados industrialmente',
+            'Productos lácteos industrializados'
+          ],
+          correct: 0,
+          theory: 'El Registro Sanitario es obligatorio para alimentos y bebidas industrializados; no se exige para alimentos en estado natural (envasados o no), muestras sin valor comercial ni donaciones extranjeras sin fines de lucro.'
+        },
+        {
+          id: 'N1-13', type: 'fill', topic: 'Atributos de calidad de un alimento',
+          prompt: 'Completa las características de calidad de un alimento: debe ser (1) __________, (2) __________, (3) __________ y contar con atributos (4) __________ (como sabor, aroma, color y textura agradables).',
+          blanks: [
+            { n: '(1)', ans: ['inocuo'], show: 'inocuo' },
+            { n: '(2)', ans: ['estable'], show: 'estable' },
+            { n: '(3)', ans: ['nutritivo'], show: 'nutritivo' },
+            { n: '(4)', ans: ['sensoriales', 'sensorial'], show: 'sensoriales' }
+          ],
+          theory: 'La calidad de un alimento comprende que sea inocuo, estable, nutritivo, sensorialmente aceptable y acorde con requisitos comerciales.'
+        },
+        {
+          id: 'N1-14', type: 'vf', topic: 'Contaminación cruzada',
+          prompt: 'Verdadero o Falso: La contaminación cruzada ocurre cuando un contaminante pasa de un alimento, persona o superficie contaminada a otro alimento o superficie limpia.',
+          ans: true,
+          theory: 'Puede darse de alimento a alimento (pollo crudo sobre alimento cocido), de persona a alimento (manos sin lavar tras tocar crudos) o de superficie a alimento (tabla o cuchillo sin desinfectar).'
+        },
+        {
+          id: 'N1-15', type: 'mcq', topic: 'Clasificación de alimentos por duración',
+          prompt: '¿Cuál de los siguientes ejemplos corresponde a un alimento NO PERECEDERO?',
+          options: [
+            'Harinas, pastas y azúcar',
+            'Leche fresca, carnes y verduras',
+            'Pescado fresco y mariscos crudos',
+            'Crema pastelera sin refrigeración'
+          ],
+          correct: 0,
+          theory: 'Los alimentos se clasifican por su duración en perecederos (leche, carnes, huevos, verduras), semiperecederos (papas, nueces, enlatados) y no perecederos (harinas, pastas, azúcar).'
+        },
+        {
+          id: 'N1-16', type: 'vf', topic: 'Relación tiempo y temperatura térmica',
+          prompt: 'Verdadero o Falso: A mayor temperatura de calentamiento, el tiempo necesario para destruir las células vegetativas o esporas disminuye.',
+          ans: true,
+          theory: 'Existe una relación inversa entre temperatura y tiempo de muerte térmica: elevar la temperatura reduce el tiempo requerido para alcanzar la destrucción microbiana.'
+        },
+        {
+          id: 'N1-17', type: 'fill', topic: 'Refrigeración y congelación',
+          prompt: 'Completa los parámetros de conservación en frío: la refrigeración se mantiene entre (1) __________ y (2) __________ °C a (3) __________ plazo, y la congelación habitual es a (4) __________ °C.',
+          blanks: [
+            { n: '(1)', ans: ['0'], show: '0' },
+            { n: '(2)', ans: ['5', '6', '5-6', '5 a 6'], show: '5-6' },
+            { n: '(3)', ans: ['corto'], show: 'corto' },
+            { n: '(4)', ans: ['-18'], show: '-18' }
+          ],
+          theory: 'La refrigeración (0 a 5–6 °C) conserva a corto plazo; la congelación (-18 °C) conserva a largo plazo y también reduce la disponibilidad de agua (aw).'
+        },
+        {
+          id: 'N1-18', type: 'mcq', topic: 'Uperización o UHT',
+          prompt: '¿Qué ventaja distingue a la uperización (UHT) frente a la esterilización térmica tradicional?',
+          options: [
+            'Aplica ≥ 140 °C por pocos segundos, esterilizando con menor pérdida nutritiva y menor alteración de color y sabor',
+            'Mantiene el alimento a 20 °C durante dos días',
+            'Solo se emplea para deshidratar frutas al sol',
+            'Impide el consumo humano al eliminar todas las proteínas'
+          ],
+          correct: 0,
+          theory: 'El tratamiento UHT aplica temperaturas de 140 °C o más durante pocos segundos, logrando esterilidad con menor daño nutricional y sensorial que la esterilización convencional, aunque requiere mayor inversión.'
+        },
+        {
+          id: 'N1-19', type: 'vf', topic: 'Uso de ozono en conservación',
+          prompt: 'Verdadero o Falso: El ozono actúa como bactericida y fungicida sin dejar residuos, y en frutas y verduras contrarresta el etileno retrasando la maduración.',
+          ans: true,
+          theory: 'El ozono destruye microorganismos sin dejar residuos químicos y, en frutas y verduras, ayuda a combatir el etileno y retrasar la maduración.'
+        },
+        {
+          id: 'N1-20', type: 'mcq', topic: 'Virus transmitidos por alimentos',
+          prompt: '¿Por qué los virus como Hepatitis A y Rotavirus no se multiplican en los alimentos?',
+          options: [
+            'Porque son parásitos obligados y necesitan células huésped vivas para multiplicarse',
+            'Porque se destruyen espontáneamente a temperatura ambiente',
+            'Porque son bacterias esporuladas',
+            'Porque solo sobreviven en agua destilada'
+          ],
+          correct: 0,
+          theory: 'Los virus son parásitos intracelulares obligados: no crecen ni se multiplican en los alimentos, pero estos actúan como vehículo de transmisión.'
+        },
+        {
+          id: 'N1-21', type: 'vf', topic: 'Salmonella typhi',
+          prompt: 'Verdadero o Falso: Salmonella typhi (agente de fiebre tifoidea) tiene al ser humano como reservorio y presenta un período de incubación habitual de 7 a 28 días.',
+          ans: true,
+          theory: 'S. typhi está adaptada al humano (heces y orina de infectados o portadores) y causa fiebre entérica/tifoidea con incubación típica de 7 a 28 días.'
+        },
+        {
+          id: 'N1-22', type: 'fill', topic: 'Staphylococcus aureus',
+          prompt: 'Completa los aspectos clave de Staphylococcus aureus: se asocia a (1) __________ y equipos sucios o materias primas contaminadas; su período de incubación es de (2) __________ a (3) __________ horas y sus (4) __________ resisten el calor.',
+          blanks: [
+            { n: '(1)', ans: ['manipulador', 'manipuladores'], show: 'manipulador(es)' },
+            { n: '(2)', ans: ['1'], show: '1' },
+            { n: '(3)', ans: ['3'], show: '3' },
+            { n: '(4)', ans: ['toxinas', 'enterotoxinas'], show: 'toxinas / enterotoxinas' }
+          ],
+          theory: 'S. aureus en alimentos húmedos mal manipulados o conservados puede producir enterotoxinas termorresistentes que desencadenan síntomas en 1 a 3 horas.'
+        },
+        {
+          id: 'N1-23', type: 'mcq', topic: 'Micotoxinas y aflatoxinas',
+          prompt: '¿Qué mohos producen principalmente las aflatoxinas y en qué alimentos suelen encontrarse?',
+          options: [
+            'Aspergillus flavus y Aspergillus parasiticus; en maní, maíz, cereales y semillas oleaginosas',
+            'Saccharomyces cerevisiae; en pan fermentado',
+            'Lactobacillus spp.; en yogur',
+            'Penicillium roqueforti; exclusivamente en agua potable'
+          ],
+          correct: 0,
+          theory: 'Aspergillus flavus y A. parasiticus elaboran aflatoxinas (tóxicas y cancerígenas) en alimentos como maní, maíz, trigo, arroz, frutos secos y semillas oleaginosas.'
+        },
+        {
+          id: 'N1-24', type: 'vf', topic: 'Clostridium botulinum',
+          prompt: 'Verdadero o Falso: Clostridium botulinum produce una toxina sumamente potente vinculada a conservas y síntomas neurológicos, pero en el temario se indica que la toxina es termolábil.',
+          ans: true,
+          theory: 'La toxina botulínica es extremadamente tóxica y puede causar parálisis y muerte, y según el temario es termolábil.'
+        },
+        {
+          id: 'N1-25', type: 'mcq', topic: 'Listeria monocytogenes',
+          prompt: '¿Qué rasgos favorecen la persistencia de Listeria monocytogenes en ambientes de procesamiento de alimentos?',
+          options: [
+            'Crecimiento a bajas temperaturas, resistencia a la congelación y formación de biofilms en zonas húmedas',
+            'Incapacidad de sobrevivir por debajo de 50 °C',
+            'Producción de setas macroscópicas',
+            'Sensibilidad extrema al frío de refrigeración'
+          ],
+          correct: 0,
+          theory: 'L. monocytogenes crece en refrigeración, resiste congelación y forma biofilms en superficies húmedas como salas de procesamiento o refrigeración.'
+        },
+        {
+          id: 'N1-26', type: 'vf', topic: 'E. coli O157:H7 y sorbitol',
+          prompt: 'Verdadero o Falso: A diferencia de la mayoría de cepas de Escherichia coli, E. coli O157:H7 no fermenta el sorbitol.',
+          ans: true,
+          theory: 'Entre los rasgos diferenciales de E. coli O157:H7 destacan no fermentar el sorbitol, no producir β-glucuronidasa y no multiplicarse por encima de 44 °C.'
+        },
+        {
+          id: 'N1-27', type: 'fill', topic: 'Antígenos y toxinas de E. coli O157:H7',
+          prompt: 'Completa las características de E. coli O157:H7: el antígeno (1) __________ corresponde al somático, el antígeno (2) __________ al flagelar y produce citotoxinas tipo Shiga denominadas (3) __________ y (4) __________.',
+          blanks: [
+            { n: '(1)', ans: ['o'], show: 'O' },
+            { n: '(2)', ans: ['h'], show: 'H' },
+            { n: '(3)', ans: ['stx1', 'vt1'], show: 'Stx1 (VT1)' },
+            { n: '(4)', ans: ['stx2', 'vt2'], show: 'Stx2 (VT2)' }
+          ],
+          theory: 'O designa al antígeno somático y H al antígeno flagelar; las cepas EHEC producen toxinas tipo Shiga / verotoxinas Stx1 (VT1) y Stx2 (VT2).'
+        },
+        {
+          id: 'N1-28', type: 'mcq', topic: 'Dosis infectiva de E. coli O157:H7',
+          prompt: '¿Qué magnitud de inóculo de E. coli O157:H7 puede causar enfermedad?',
+          options: [
+            'Menos de 100 bacterias (entre 10 y 100 células)',
+            'Más de 10¹² bacterias en todos los casos',
+            'Solo si se ingiere más de 1 kg de toxina pura',
+            'No produce infección en humanos'
+          ],
+          correct: 0,
+          theory: 'E. coli O157:H7 posee una dosis infectiva baja (<100 bacterias; 10–100 células), por lo que incluso contaminaciones pequeñas o cocciones insuficientes representan un riesgo relevante.'
+        },
+        {
+          id: 'N1-29', type: 'vf', topic: 'Reservorio de E. coli enterohemorrágica',
+          prompt: 'Verdadero o Falso: El ganado bovino (rumiantes) es el reservorio más importante de E. coli enterohemorrágica, y también puede ocurrir transmisión persona-persona.',
+          ans: true,
+          theory: 'Los rumiantes —en especial el ganado bovino— son el principal reservorio de EHEC, y la infección se transmite por alimentos contaminados con heces, contaminación cruzada o de persona a persona.'
+        },
+        {
+          id: 'N1-30', type: 'mcq', topic: 'Métodos de detección de E. coli O157:H7',
+          prompt: '¿Qué categorías de métodos se emplean para detectar E. coli O157:H7 y sus toxinas?',
+          options: [
+            'Pruebas microbiológicas (medios de cultivo), inmunológicas (aglutinación en látex) y moleculares (PCR, electroforesis en campo pulsado)',
+            'Únicamente inspección visual sin cultivo ni ensayo',
+            'Solo medición de humedad y peso',
+            'Exclusivamente pruebas sensoriales de sabor'
+          ],
+          correct: 0,
+          theory: 'Dado que en alimentos implicados en brotes la concentración puede ser baja, se emplean métodos microbiológicos, inmunológicos y moleculares.'
+        }
+      ],
+
+      2: [
+        // NIVEL 2 (30 preguntas: consejo previo, bloques V/F de 5 enunciados con análisis de cada uno, cuadros poblados, 3-4 huecos y cálculos)
+        {
+          id: 'N2-01', type: 'vf5', topic: 'Indicadores microbianos y coliformes',
+          tip: 'Evalúa cada afirmación pensando en el origen ambiental de los coliformes y su utilidad en alimentos crudos.',
+          prompt: 'Responde Verdadero (V) o Falso (F) en cada uno de los 5 enunciados siguientes:',
+          items: [
+            { text: 'Los coliformes totales son indicadores sanitarios válidos en cualquier alimento crudo.', ans: false, why: 'Falso. Los coliformes no son válidos para alimentos crudos porque abundan en fuentes extraintestinales como suelo, agua y vegetación.' },
+            { text: 'Los coliformes fecales crecen en Caldo EC a 44–46 °C produciendo gas y ácido.', ans: true, why: 'Verdadero. Ese comportamiento en Caldo EC a 44–46 °C define a los coliformes fecales, que incluyen E. coli y variantes cercanas.' },
+            { text: 'En alimentos ácidos, E. coli carece de valor indicador por su nula tolerancia a pH bajos.', ans: false, why: 'Falso. En alimentos ácidos, E. coli tiene un valor particular como indicador por su relativa resistencia a pH bajos.' },
+            { text: 'La presencia de Bifidobacterium en agua sugiere contaminación fecal reciente.', ans: true, why: 'Verdadero. Son bacterias Gram positivas anaerobias estrictas que mueren rápido en presencia de oxígeno, por lo que su hallazgo en agua apunta a contaminación fecal reciente.' },
+            { text: 'En ostras, la ausencia de coliformes asegura siempre la ausencia de Vibrio cholerae.', ans: false, why: 'Falso. En ostras no siempre existe correlación entre coliformes y V. cholerae, ni entre E. coli y V. parahaemolyticus o Yersinia enterocolitica.' }
+          ]
+        },
+        {
+          id: 'N2-02', type: 'table', topic: 'Metabolitos indicadores de calidad sanitaria',
+          tip: 'Completa las celdas faltantes del cuadro tomando como referencia los metabolitos y alimentos trabajados en clase.',
+          title: 'Metabolitos indicadores de deterioro y alimentos asociados',
+          headers: ['Metabolito indicador', 'Alimento asociado (completa)'],
+          rows: [
+            { label: 'Cadaverina y putrescina', ans: ['carne de vacuno envasada a vacio', 'vacuno', 'carne de vacuno'], show: 'Carne de vacuno envasada a vacío', ph: 'Escribe el alimento...' },
+            { label: 'Histamina', ans: ['atun enlatado', 'atun'], show: 'Atún enlatado', ph: 'Escribe el alimento...' },
+            { label: 'Trimetilamina (TMA)', ans: ['pescado'], show: 'Pescado', ph: 'Escribe el alimento...' },
+            { label: 'Diacetilo', ans: ['zumos concentrados congelados', 'concentrados congelados', 'zumos concentrados'], show: 'Zumos concentrados congelados', ph: 'Escribe el alimento...' }
+          ],
+          theory: 'Cada metabolito se asocia a procesos específicos de alteración: cadaverina/putrescina en carne de vacuno envasada al vacío, histamina en atún enlatado, TMA en pescado y diacetilo en zumos concentrados congelados.'
+        },
+        {
+          id: 'N2-03', type: 'calc', topic: 'Criterio microbiológico de 3 clases',
+          tip: 'Clasifica cada muestra frente a m y M, y compara cuántas caen entre m y M con el valor de c.',
+          title: 'Evaluación de lote por criterio de 3 clases (E. coli en carne molida)',
+          scenario: 'Con un criterio de 3 clases donde n = 5, c = 2, m = 50 UFC/g y M = 500 UFC/g, se obtienen 5 recuentos: 30, 120, 45, 250 y 80 UFC/g. ¿Cuántas unidades quedan en el rango >50 y ≤500 UFC/g, cuántas superan M (>500 UFC/g) y el lote es ACEPTADO o RECHAZADO?',
+          inputs: [
+            { id: 'marg', label: 'Unidades en rango >50 y ≤500 UFC/g', type: 'number', ph: 'Ej. 3' },
+            { id: 'overM', label: 'Unidades que superan M (>500 UFC/g)', type: 'number', ph: 'Ej. 0' },
+            { id: 'res', label: 'Decisión del lote (ACEPTADO o RECHAZADO)', type: 'text', ph: 'ACEPTADO / RECHAZADO' }
+          ],
+          check: (v) => Number(v.marg) === 3 && Number(v.overM) === 0 && (v.res || '').toUpperCase().includes('RECHAZ'),
+          steps: [
+            '1. Datos: n = 5, c = 2, m = 50 UFC/g, M = 500 UFC/g; recuentos: 30, 120, 45, 250, 80 UFC/g.',
+            '2. ≤ 50 UFC/g: 30 y 45 (2 muestras).',
+            '3. > 50 y ≤ 500 UFC/g: 120, 250 y 80 (3 muestras). Ninguna supera 500 UFC/g (0 muestras).',
+            '4. Como c = 2 y hay 3 muestras en la zona marginal, el lote se RECHAZA.'
+          ]
+        },
+        {
+          id: 'N2-04', type: 'vf5', topic: 'Sistema HACCP: bases, principios y control',
+          tip: 'Distingue entre programas prerrequisito (BPM/POES), límite crítico, desviación y medida correctora.',
+          prompt: 'Responde Verdadero (V) o Falso (F) en cada uno de los 5 enunciados siguientes:',
+          items: [
+            { text: 'El sistema HACCP puede implementarse sin BPM ni POES si la empresa tiene buen equipo de laboratorio.', ans: false, why: 'Falso. HACCP no es independiente; se apoya en las BPM y los POES como base.' },
+            { text: 'El Principio 3 corresponde al establecimiento de límites críticos y el Principio 5 a las medidas correctivas.', ans: true, why: 'Verdadero. P1: análisis de peligros; P2: PCC; P3: límites críticos; P4: vigilancia; P5: medidas correctivas; P6: verificación; P7: registros.' },
+            { text: 'Una desviación ocurre cuando se cumple estrictamente el límite crítico establecido.', ans: false, why: 'Falso. Una desviación es la situación que se presenta cuando un límite crítico es incumplido.' },
+            { text: 'Vigilar consiste en llevar a cabo una secuencia planificada de observaciones o mediciones para evaluar si un PCC está bajo control.', ans: true, why: 'Verdadero. Esa es la definición operativa de vigilancia (Principio 4).' },
+            { text: 'Los pasos 1 a 5 de la aplicación HACCP corresponden a los 7 principios.', ans: false, why: 'Falso. Los pasos 1 a 5 son preliminares y los pasos 6 a 12 corresponden a los Principios 1 a 7.' }
+          ]
+        },
+        {
+          id: 'N2-05', type: 'table', topic: 'Análisis de peligros en recepción de conchas vivas',
+          tip: 'Completa el tipo de peligro y el criterio o medida preventiva indicada en el temario para cada caso.',
+          title: 'Peligros y medidas preventivas en recepción de conchas vivas',
+          headers: ['Peligro identificado', 'Tipo de peligro', 'Medida preventiva / Criterio (completa)'],
+          rows: [
+            { label: 'Biotoxinas marinas (ASP, DSP, PSP, NSP)', ans: ['quimico', 'químico'], show: 'Químico · Recepción de zonas habilitadas (DIGESA)', ph: 'Biológico o Químico...' },
+            { label: 'Bacterias patógenas del área de recolección', ans: ['biologico', 'biológico'], show: 'Biológico · Recepción de zonas habilitadas (SANIPES)', ph: 'Biológico o Químico...' },
+            { label: 'Contaminación por combustible en embarcaciones', ans: ['quimico', 'químico'], show: 'Químico · Análisis organoléptico / proveedores', ph: 'Biológico o Químico...' }
+          ],
+          theory: 'En recepción de conchas vivas, las biotoxinas marinas (ASP, DSP, PSP, NSP) y el combustible son peligros químicos; las bacterias patógenas del área de recolección son peligros biológicos.'
+        },
+        {
+          id: 'N2-06', type: 'fill', topic: 'Elementos del Plan HACCP',
+          tip: 'Recuerda los componentes esenciales documentados en el Plan HACCP.',
+          prompt: 'Completa los elementos del Plan HACCP: debe contemplar (1) __________ del producto, (2) __________ de flujo, (3) __________ de peligros (Principio 1) y (4) __________ críticos para cada PCC (Principio 3).',
+          blanks: [
+            { n: '(1)', ans: ['descripcion'], show: 'descripción' },
+            { n: '(2)', ans: ['diagrama'], show: 'diagrama' },
+            { n: '(3)', ans: ['analisis'], show: 'análisis' },
+            { n: '(4)', ans: ['limites'], show: 'límites' }
+          ],
+          theory: 'El manual o Plan HACCP reúne la descripción del producto, uso previsto, diagrama de flujo, análisis de peligros, PCC, límites críticos, vigilancia, medidas correctivas, verificación y registros.'
+        },
+        {
+          id: 'N2-07', type: 'calc', topic: 'Duración de desviación en un PCC',
+          tip: 'Calcula la diferencia entre la hora de corrección y la hora de detección de la desviación.',
+          title: 'Cálculo de tiempo fuera de control en vigilancia de PCC',
+          scenario: 'Un PCC de cocción exige ≥ 75 °C y se vigila cada 15 min. A las 08:15 registra 76 °C; a las 08:30 registra 68 °C (fuera de límite crítico) y se restablece ≥ 75 °C mediante medida correctora a las 08:37. ¿Cuántos minutos transcurrieron desde la detección (08:30) hasta restablecer el control (08:37) y cuál es el intervalo de vigilancia?',
+          inputs: [
+            { id: 'dur', label: 'Minutos de corrección (08:37 - 08:30)', type: 'number', ph: 'Ej. 7' },
+            { id: 'intv', label: 'Intervalo de vigilancia (min)', type: 'number', ph: 'Ej. 15' }
+          ],
+          check: (v) => Number(v.dur) === 7 && Number(v.intv) === 15,
+          steps: [
+            '1. Hora de detección de desviación: 08:30 (68 °C < 75 °C).',
+            '2. Hora de restablecimiento de control: 08:37 → 37 − 30 = 7 minutos.',
+            '3. Intervalo entre controles: 15 minutos.'
+          ]
+        },
+        {
+          id: 'N2-08', type: 'vf5', topic: 'Legislación sanitaria y organismos de control',
+          tip: 'Revisa el alcance del Registro Sanitario, NTO vs. NTV y competencias institucionales.',
+          prompt: 'Responde Verdadero (V) o Falso (F) en cada uno de los 5 enunciados siguientes:',
+          items: [
+            { text: 'Una Norma Técnica Voluntaria (NTV) puede reemplazar o anular requisitos de una Norma Técnica Obligatoria (NTO).', ans: false, why: 'Falso. Las NTV son lineamientos voluntarios para mantener calidad y no sustituyen la seguridad ni la normativa obligatoria.' },
+            { text: 'Los alimentos en estado natural y las muestras sin valor comercial no requieren Registro Sanitario.', ans: true, why: 'Verdadero. El Registro Sanitario aplica a alimentos y bebidas industrializados; no lo requieren los alimentos en estado natural, muestras sin valor comercial ni donaciones extranjeras sin fines de lucro.' },
+            { text: 'DIGESA forma parte del Ministerio de Salud y cumple un rol técnico normativo en higiene alimentaria y saneamiento.', ans: true, why: 'Verdadero. DIGESA es dirección de línea del MINSA vinculada a protección ambiental, saneamiento básico e higiene alimentaria.' },
+            { text: 'SENASA es el organismo oficial en materia de sanidad agraria y cuarentena vegetal y animal.', ans: true, why: 'Verdadero. SENASA actúa en sanidad agraria y cuarentena vegetal y animal.' },
+            { text: 'La Ley General de Salud permite comercializar alimentos adulterados o falsificados si llevan etiqueta.', ans: false, why: 'Falso. Está prohibida cualquier actividad con alimentos alterados, contaminados, adulterados o falsificados.' }
+          ]
+        },
+        {
+          id: 'N2-09', type: 'table', topic: 'Jerarquía de normas jurídicas y normalización',
+          tip: 'Completa el nivel jerárquico o el ámbito correspondiente en cada fila.',
+          title: 'Niveles de normas jurídicas y ámbitos de normalización',
+          headers: ['Referencia / Concepto', 'Clasificación / Ámbito (completa)'],
+          rows: [
+            { label: 'Constitución, leyes constitucionales y tratados', ans: ['nivel constitucional', 'constitucional'], show: 'Nivel constitucional', ph: 'Nivel jurídico...' },
+            { label: 'Decretos Supremos y Resoluciones Ministeriales', ans: ['nivel infralegal', 'infralegal'], show: 'Nivel infralegal', ph: 'Nivel jurídico...' },
+            { label: 'Codex Alimentarius (OMS / FAO)', ans: ['internacional', 'normativas codex', 'codex', 'mundial'], show: 'Normativa internacional de referencia (FAO/OMS)', ph: 'Ámbito...' }
+          ],
+          theory: 'Las normas jurídicas se ordenan en niveles constitucional, legal e infralegal, complementadas por normativas nacionales, regionales y del Codex Alimentarius (FAO/OMS).'
+        },
+        {
+          id: 'N2-10', type: 'vf5', topic: 'Termorresistencia y métodos térmicos',
+          tip: 'Recuerda el efecto de la temperatura, carga inicial de esporas, pH y tratamiento UHT.',
+          prompt: 'Responde Verdadero (V) o Falso (F) en cada uno de los 5 enunciados siguientes:',
+          items: [
+            { text: 'Al elevar la temperatura de calentamiento, aumenta el tiempo necesario para destruir las esporas.', ans: false, why: 'Falso. Al aumentar la temperatura, el tiempo necesario para destruir células vegetativas o esporas disminuye.' },
+            { text: 'Cuanto mayor es la concentración inicial de esporas, más intenso o prolongado es el tratamiento requerido para destruirlas todas.', ans: true, why: 'Verdadero. Una mayor carga inicial de esporas exige mayor tiempo o intensidad térmica a una temperatura dada.' },
+            { text: 'Las esporas son más termorresistentes en un sustrato próximo a la neutralidad que en uno muy ácido.', ans: true, why: 'Verdadero. La termorresistencia es mayor cerca de la neutralidad; la acidez acelera la destrucción térmica.' },
+            { text: 'La uperización o UHT aplica 140 °C o más durante pocos segundos.', ans: true, why: 'Verdadero. UHT emplea ≥ 140 °C por muy pocos segundos, logrando esterilidad con menor daño nutricional/sensorial.' },
+            { text: 'La esterilización térmica tradicional nunca afecta vitaminas hidrosolubles como las del grupo B o C.', ans: false, why: 'Falso. La esterilización tradicional puede ocasionar pérdida de vitaminas hidrosolubles (grupo B y C) y cambios de color o sabor.' }
+          ]
+        },
+        {
+          id: 'N2-11', type: 'calc', topic: 'Reducción del tiempo de muerte térmica',
+          tip: 'Resta los tiempos de muerte térmica a 105 °C (600 min) y 115 °C (70 min), y calcula su cociente.',
+          title: 'Cálculo de variación de tiempo de muerte térmica con la temperatura',
+          scenario: 'Para esporas de bacterias del agriado plano, el tiempo de muerte térmica es de 600 min a 105 °C y de 70 min a 115 °C. ¿Cuántos minutos se reducen al pasar de 105 °C a 115 °C y cuál es el cociente 600 / 70 (redondeado a 1 decimal)?',
+          inputs: [
+            { id: 'red', label: 'Minutos reducidos (600 - 70)', type: 'number', ph: 'Ej. 530' },
+            { id: 'coc', label: 'Cociente 600 / 70 (1 decimal)', type: 'number', ph: 'Ej. 8.6' }
+          ],
+          check: (v) => Number(v.red) === 530 && Math.abs(Number(v.coc) - 8.57) <= 0.15,
+          steps: [
+            '1. Tiempo a 105 °C = 600 min; tiempo a 115 °C = 70 min.',
+            '2. Reducción de tiempo: 600 − 70 = 530 minutos.',
+            '3. Cociente: 600 / 70 ≈ 8,57 (~8,6 veces).'
+          ]
+        },
+        {
+          id: 'N2-12', type: 'table', topic: 'Conservadores químicos y acción antimicrobiana',
+          tip: 'Completa la acción o aplicación principal de cada conservador químico del temario.',
+          title: 'Conservadores químicos: blanco o acción principal',
+          headers: ['Conservador químico', 'Acción / Aplicación principal (completa)'],
+          rows: [
+            { label: 'Nitritos', ans: ['clostridium', 'botulinum', 'esporoformadoras'], show: 'Inhibe crecimiento de Clostridium (ej. C. botulinum) en curados', ph: 'Acción principal...' },
+            { label: 'Sulfitos (SO2)', ans: ['oscurecimiento', 'vitamina c', 'bacterias', 'mohos'], show: 'Inhibe oscurecimiento enzimático / protege vit. C / destruye vit. B1', ph: 'Acción principal...' },
+            { label: 'Ácido propiónico', ans: ['mohos', 'viscosidad', 'pan', 'queso'], show: 'Inhibe mohos y bacilos formadores de viscosidad en pan/queso', ph: 'Acción principal...' }
+          ],
+          theory: 'Los nitritos actúan contra esporoformadoras como Clostridium; los sulfitos inhiben oscurecimiento enzimático y protegen vitamina C (pero destruyen tiamina/B1); el ácido propiónico controla mohos y viscosidad.'
+        },
+        {
+          id: 'N2-13', type: 'fill', topic: 'Congelación y ultracongelación',
+          tip: 'Recuerda los parámetros de congelación rápida y ultracongelación.',
+          prompt: 'Completa los parámetros de frío: la congelación habitual es a (1) __________ °C; la ultracongelación es una congelación rápida en (2) __________ minutos máximo a temperatura inferior a (3) __________ °C y se almacena a (4) __________ a -20 °C.',
+          blanks: [
+            { n: '(1)', ans: ['-18'], show: '-18' },
+            { n: '(2)', ans: ['120'], show: '120' },
+            { n: '(3)', ans: ['-40'], show: '-40' },
+            { n: '(4)', ans: ['-18'], show: '-18' }
+          ],
+          theory: 'La congelación estándar suele situarse en -18 °C; la ultracongelación logra congelación rápida (máximo 120 min) por debajo de -40 °C y se conserva luego a -18 a -20 °C.'
+        },
+        {
+          id: 'N2-14', type: 'vf5', topic: 'Bacterias y toxinas en ETAs',
+          tip: 'Verifica características de Salmonella, Staphylococcus aureus, Bacillus cereus y Clostridium botulinum.',
+          prompt: 'Responde Verdadero (V) o Falso (F) en cada uno de los 5 enunciados siguientes:',
+          items: [
+            { text: 'Los virus como Hepatitis A y Rotavirus se multiplican en los alimentos si están a temperatura ambiente.', ans: false, why: 'Falso. Los virus son parásitos obligados y no se multiplican en los alimentos.' },
+            { text: 'La toxina producida por Clostridium botulinum se indica como termolábil en el temario.', ans: true, why: 'Verdadero. La diapositiva de botulismo señala que la toxina es termolábil.' },
+            { text: 'Bacillus cereus produce toxinas termoestables (vómitos) y termolábiles (diarrea).', ans: true, why: 'Verdadero. Sus esporas pueden sobrevivir a cocción ligera y germinar si el enfriamiento es insuficiente.' },
+            { text: 'Las enterotoxinas de Staphylococcus aureus son sensibles al calor y se destruyen fácilmente en pocos segundos a 60 °C.', ans: false, why: 'Falso. Las toxinas de S. aureus pueden resistir el calor.' },
+            { text: 'Cryptosporidium parvum es un microorganismo patógeno emergente resistente al cloro.', ans: true, why: 'Verdadero. Se destaca entre los patógenos emergentes por su resistencia al cloro.' }
+          ]
+        },
+        {
+          id: 'N2-15', type: 'calc', topic: 'Conversión de días a horas en períodos de incubación',
+          tip: 'Multiplica 21 días por 24 horas/día y resta las 2 horas.',
+          title: 'Comparación de períodos de incubación en horas',
+          scenario: 'Un cuadro de intoxicación estafilocócica aparece a las 2 horas de consumo, mientras un caso de fiebre tifoidea por S. typhi inicia a los 21 días. ¿A cuántas horas equivalen 21 días y cuál es la diferencia en horas frente a las 2 horas?',
+          inputs: [
+            { id: 'h21', label: 'Horas en 21 días (21 × 24)', type: 'number', ph: 'Ej. 504' },
+            { id: 'diff', label: 'Diferencia en horas (504 - 2)', type: 'number', ph: 'Ej. 502' }
+          ],
+          check: (v) => Number(v.h21) === 504 && Number(v.diff) === 502,
+          steps: [
+            '1. 21 días × 24 horas/día = 504 horas.',
+            '2. Diferencia respecto a 2 horas: 504 − 2 = 502 horas.'
+          ]
+        },
+        {
+          id: 'N2-16', type: 'table', topic: 'Micotoxinas y hongos productores',
+          tip: 'Completa el hongo o alimento característico para cada micotoxina.',
+          title: 'Micotoxinas relevantes en alimentos',
+          headers: ['Micotoxina', 'Hongo productor / Alimento asociado (completa)'],
+          rows: [
+            { label: 'Aflatoxinas', ans: ['aspergillus flavus', 'aspergillus parasiticus', 'mani', 'maiz'], show: 'Aspergillus flavus / A. parasiticus · Maní, maíz, cereales', ph: 'Hongo o alimento...' },
+            { label: 'Patulina', ans: ['penicillium expansum', 'manzana', 'zumo de manzana', 'sidra'], show: 'Penicillium expansum · Zumo de manzana, sidra', ph: 'Hongo o alimento...' },
+            { label: 'Roquefortina', ans: ['penicillium roqueforti', 'queso azul', 'queso'], show: 'Penicillium roqueforti · Quesos azules / Roquefort', ph: 'Hongo o alimento...' }
+          ],
+          theory: 'Las aflatoxinas son producidas por Aspergillus flavus y A. parasiticus; la patulina por Penicillium expansum (asociada a zumo de manzana/sidra); la roquefortina por Penicillium roqueforti.'
+        },
+        {
+          id: 'N2-17', type: 'vf5', topic: 'E. coli O157:H7: bioquímica, patogenia y prevención',
+          tip: 'Revisa sorbitol, β-glucuronidasa, temperatura >44 °C, SHU y lavado con hipoclorito.',
+          prompt: 'Responde Verdadero (V) o Falso (F) en cada uno de los 5 enunciados siguientes:',
+          items: [
+            { text: 'E. coli O157:H7 no fermenta el sorbitol ni produce β-glucuronidasa.', ans: true, why: 'Verdadero. Esas son diferencias bioquímicas características frente a la mayoría de cepas de E. coli.' },
+            { text: 'E. coli O157:H7 se multiplica de forma óptima por encima de 44 °C.', ans: false, why: 'Falso. No se reproduce a temperaturas mayores de 44 °C.' },
+            { text: 'El síndrome urémico-hemolítico (SHU) es una complicación grave asociada a E. coli O157:H7.', ans: true, why: 'Verdadero. E. coli O157:H7 produce toxinas tipo Shiga que pueden causar colitis hemorrágica y SHU.' },
+            { text: 'Los lavados con hipoclorito de sodio resultan ineficaces cuando el microorganismo ingresó al tejido vegetal por las raíces.', ans: true, why: 'Verdadero. La desinfección superficial con hipoclorito no elimina bacterias internas que ingresaron por las raíces.' },
+            { text: 'El ganado bovino carece de importancia como reservorio de E. coli enterohemorrágica.', ans: false, why: 'Falso. El ganado bovino (rumiantes) es el reservorio más importante de EHEC.' }
+          ]
+        },
+        {
+          id: 'N2-18', type: 'table', topic: 'Elementos genéticos de virulencia en E. coli O157:H7',
+          tip: 'Completa el fenotipo o toxina asociada a cada elemento genético de virulencia.',
+          title: 'Elementos genéticos de virulencia en E. coli O157:H7',
+          headers: ['Elemento genético', 'Toxina / Fenotipo asociado (completa)'],
+          rows: [
+            { label: 'Bacteriófagos (genes lisogénicos)', ans: ['stx1', 'stx2', 'shiga', 'verotoxina'], show: 'Toxinas Stx1 y Stx2 (VT1 / VT2)', ph: 'Toxina o fenotipo...' },
+            { label: 'Plásmido pO157 (90 Kb)', ans: ['hemolisina', 'enterohemolisina', 'proteasa'], show: 'Enterohemolisina / proteasa / toxina', ph: 'Fenotipo...' },
+            { label: 'Islas de patogenicidad (PAIs)', ans: ['virulencia', 'a/e', 'adherencia', 'histopatologia'], show: 'Factores de virulencia / histopatología A/E', ph: 'Fenotipo...' }
+          ],
+          theory: 'Las toxinas tipo Shiga (Stx1 y Stx2) están codificadas por genes en bacteriófagos lisogénicos; el plásmido pO157 se asocia a enterohemolisina/proteasa; las PAIs contienen genes esenciales de virulencia.'
+        },
+        {
+          id: 'N2-19', type: 'fill', topic: 'Tríada clínica de SHU / PTT',
+          tip: 'Completa los tres componentes de la tríada clínica descrita en la clase.',
+          prompt: 'Completa la tríada clínica de SHU/PTT: (1) __________ renal aguda, (2) __________ hemolítica microangiopática y (3) __________.',
+          blanks: [
+            { n: '(1)', ans: ['insuficiencia'], show: 'insuficiencia' },
+            { n: '(2)', ans: ['anemia'], show: 'anemia' },
+            { n: '(3)', ans: ['trombocitopenia'], show: 'trombocitopenia' }
+          ],
+          theory: 'La tríada clínica de SHU/PTT comprende insuficiencia renal aguda, anemia hemolítica microangiopática y trombocitopenia.'
+        },
+        {
+          id: 'N2-20', type: 'calc', topic: 'Proporción de afectados y dosis infectiva de EHEC',
+          tip: 'Calcula el porcentaje de casos sobre los expuestos y recuerda el umbral de dosis infectiva.',
+          title: 'Cálculo de tasa de ataque en brote por E. coli O157:H7',
+          scenario: 'En un consumo de hamburguesas insuficientemente cocidas, enfermaron 20 de 80 personas expuestas. ¿Qué porcentaje de afectados representa (20 / 80 × 100) y cuál es el umbral referencial de dosis infectiva (< __ bacterias)?',
+          inputs: [
+            { id: 'pct', label: 'Porcentaje de afectados (%)', type: 'number', ph: 'Ej. 25' },
+            { id: 'dose', label: 'Umbral dosis infectiva (< __ bacterias)', type: 'number', ph: 'Ej. 100' }
+          ],
+          check: (v) => Number(v.pct) === 25 && Number(v.dose) === 100,
+          steps: [
+            '1. Porcentaje de afectados: (20 / 80) × 100 = 25%.',
+            '2. Dosis infectiva referencial de E. coli O157:H7: < 100 bacterias (10–100 células).'
+          ]
+        },
+        {
+          id: 'N2-21', type: 'fill', topic: 'Criterios de indicador de calidad',
+          tip: 'Piensa en la correlación con la calidad, la facilidad de detección y el tiempo de recuento.',
+          prompt: 'Completa los criterios de microorganismos indicadores de calidad: deben tener correlación (1) __________ con la calidad del producto, detectarse y enumerarse (2) __________, contarse en un tiempo (3) __________ (idealmente en un día de trabajo) y no verse afectados adversamente por la (4) __________ del alimento.',
+          blanks: [
+            { n: '(1)', ans: ['negativa'], show: 'negativa' },
+            { n: '(2)', ans: ['facilmente', 'fácilmente', 'facil', 'fácil'], show: 'fácilmente' },
+            { n: '(3)', ans: ['corto'], show: 'corto' },
+            { n: '(4)', ans: ['microbiota'], show: 'microbiota' }
+          ],
+          theory: 'Los indicadores de calidad deben estar presentes en niveles detectables, correlacionarse negativamente con la calidad, contarse fácil y rápidamente (idealmente en un día de trabajo) y no ser inhibidos por la microbiota.'
+        },
+        {
+          id: 'N2-22', type: 'table', topic: 'Criterios microbiológicos de referencia (RM 591-2008)',
+          tip: 'Completa el límite m o M según los valores revisados en clase para carnes crudas molidas.',
+          title: 'Límites microbiológicos de referencia en carnes crudas picadas y molidas',
+          headers: ['Agente microbiano', 'Criterio de referencia (completa)'],
+          rows: [
+            { label: 'Escherichia coli (m / M)', ans: ['50', '500', '5x10^2', '5 x 10^2'], show: 'm = 50 UFC/g · M = 500 (5×10²) UFC/g', ph: 'Valores m y M...' },
+            { label: 'Staphylococcus aureus (m / M)', ans: ['100', '10^2', '1000', '10^3'], show: 'm = 10² (100) UFC/g · M = 10³ (1000) UFC/g', ph: 'Valores m y M...' },
+            { label: 'Salmonella sp. / E. coli O157:H7', ans: ['ausencia', 'ausencia / 25 g', '25 g'], show: 'Ausencia en 25 g (plan de 2 clases, n=5, c=0)', ph: 'Criterio en 25 g...' }
+          ],
+          theory: 'En carnes crudas picadas y molidas (plan de 3 clases, n=5, c=2): E. coli tiene m=50 y M=5×10² UFC/g; S. aureus tiene m=10² y M=10³ UFC/g; Salmonella sp. y E. coli O157:H7 exigen ausencia en 25 g (c=0).'
+        },
+        {
+          id: 'N2-23', type: 'mcq', topic: 'Microorganismos alterantes específicos',
+          prompt: '¿Qué pareja de microorganismo y producto corresponde a un ejemplo del curso donde el deterioro se asocia a un agente característico?',
+          options: [
+            'Leuconostoc mesenteroides en azúcar durante el refinado',
+            'Bacillus cereus en agua destilada estéril',
+            'Poliovirus en acero inoxidable seco',
+            'Taenia solium en azúcar refinada'
+          ],
+          correct: 0,
+          trap: 'Asociación microorganismo-producto en deterioro/procesamiento',
+          why: 'Leuconostoc mesenteroides figura entre los microorganismos asociados a problemas en azúcar durante el refinado.'
+        },
+        {
+          id: 'N2-24', type: 'fill', topic: 'Mecanismos de contaminación de alimentos',
+          tip: 'Distingue contaminación inicial, directa y cruzada.',
+          prompt: 'Completa los mecanismos de contaminación: la contaminación (1) __________ u origen ocurre en producción primaria; la contaminación (2) __________ llega directo al alimento (por ejemplo, al toser o por insectos); y la contaminación (3) __________ ocurre por transferencia desde otro alimento, persona o superficie.',
+          blanks: [
+            { n: '(1)', ans: ['inicial', 'primaria'], show: 'inicial / primaria' },
+            { n: '(2)', ans: ['directa'], show: 'directa' },
+            { n: '(3)', ans: ['cruzada'], show: 'cruzada' }
+          ],
+          theory: 'La contaminación inicial/de origen ocurre en producción (cultivo, crianza, cosecha); la directa llega directamente al alimento; la cruzada transfiere contaminantes entre fuentes.'
+        },
+        {
+          id: 'N2-25', type: 'calc', topic: 'Tiempo de muerte térmica por carga inicial de esporas',
+          tip: 'Calcula la diferencia de minutos entre 50 000 esporas/mL (14 min) y 500 esporas/mL (9 min) a 120 °C.',
+          title: 'Cálculo de incremento de tiempo térmico según concentración inicial',
+          scenario: 'A 120 °C, destruir todas las esporas toma 9 min cuando la concentración inicial es 500 esporas/mL y 14 min cuando es 50 000 esporas/mL. ¿Cuántos minutos adicionales se requieren y cuál es el cociente 50 000 / 500?',
+          inputs: [
+            { id: 'extra', label: 'Minutos adicionales (14 - 9)', type: 'number', ph: 'Ej. 5' },
+            { id: 'factor', label: 'Factor de concentración (50000 / 500)', type: 'number', ph: 'Ej. 100' }
+          ],
+          check: (v) => Number(v.extra) === 5 && Number(v.factor) === 100,
+          steps: [
+            '1. Tiempo a 50 000 esporas/mL = 14 min; a 500 esporas/mL = 9 min.',
+            '2. Minutos adicionales: 14 − 9 = 5 minutos.',
+            '3. Factor de concentración inicial: 50 000 / 500 = 100 veces.'
+          ]
+        },
+        {
+          id: 'N2-26', type: 'mcq', topic: 'Liofilización vs. atomización',
+          prompt: '¿En qué consiste la liofilización y qué ventaja principal presenta?',
+          options: [
+            'Eliminación del agua de un alimento congelado aplicando vacío, conservando mejor el valor nutricional, sabor y aroma',
+            'Calentamiento a 200 °C en aceite durante 3 horas',
+            'Añadir sal gruesa sin retirar agua ni aplicar frío',
+            'Exponer el alimento a luz solar directa durante 15 días'
+          ],
+          correct: 0,
+          trap: 'Definición y ventaja de la liofilización',
+          why: 'La liofilización retira el agua de un producto congelado mediante vacío, afectando menos el valor nutricional, sabor y aroma, aunque tiene costo elevado.'
+        },
+        {
+          id: 'N2-27', type: 'table', topic: 'Enfermedades parasitarias transmitidas por alimentos',
+          tip: 'Completa el agente causal y el alimento implicado en cada parasitosis.',
+          title: 'Parásitos transmitidos por alimentos',
+          headers: ['Enfermedad parasitaria', 'Agente causal / Alimento implicado (completa)'],
+          rows: [
+            { label: 'Anisaquiasis', ans: ['anisakis', 'pescado'], show: 'Anisakis spp. · Pescado crudo o insuficientemente cocido', ph: 'Agente / alimento...' },
+            { label: 'Teniasis por solium', ans: ['taenia solium', 'cerdo'], show: 'Taenia solium · Carne de cerdo cruda o mal cocida', ph: 'Agente / alimento...' },
+            { label: 'Triquinosis', ans: ['trichinella spiralis', 'trichinella', 'cerdo'], show: 'Trichinella spiralis · Carne de cerdo / caza cruda o mal cocida', ph: 'Agente / alimento...' }
+          ],
+          theory: 'Anisaquiasis se asocia a pescado crudo o poco cocido (Anisakis spp.); la teniasis por Taenia solium y la triquinosis (Trichinella spiralis) se vinculan a carne de cerdo cruda o mal cocida.'
+        },
+        {
+          id: 'N2-28', type: 'fill', topic: 'Factores que condicionan la contaminación',
+          tip: 'Revisa las condiciones intrínsecas del alimento y del ambiente de procesamiento.',
+          prompt: 'Completa los factores que condicionan la contaminación: incluyen condiciones del alimento (calidad del insumo, composición, (1) __________ y (2) __________), medio ambiente (temperatura, (3) __________ potable) y prácticas de (4) __________, transporte y conservación.',
+          blanks: [
+            { n: '(1)', ans: ['aw', 'a_w', 'actividad de agua'], show: 'aw' },
+            { n: '(2)', ans: ['ph'], show: 'pH' },
+            { n: '(3)', ans: ['agua'], show: 'agua' },
+            { n: '(4)', ans: ['produccion', 'producción', 'procesamiento'], show: 'producción' }
+          ],
+          theory: 'La contaminación y proliferación microbiana dependen de factores intrínsecos (insumo, composición, aw, pH), ambientales (temperatura, agua potable, higiene, plagas) y de manejo en toda la cadena.'
+        },
+        {
+          id: 'N2-29', type: 'mcq', topic: 'Bioterrorismo y cadena alimentaria',
+          prompt: '¿Qué motivaciones se señalan en el temario para un eventual ataque bioterrorista sobre la industria alimentaria y qué medida es esencial?',
+          options: [
+            'Motivaciones económica o política; requiere planes previos, entrenamiento del personal y procedimientos para neutralizar el daño',
+            'Motivación recreativa; no requiere planes ni capacitación',
+            'Solo ocurre en productos congelados a -80 °C',
+            'Se resuelve únicamente cambiando el color del empaque'
+          ],
+          correct: 0,
+          trap: 'Motivaciones y respuesta preventiva frente a bioterrorismo alimentario',
+          why: 'El temario señala motivaciones económicas o políticas y subraya la necesidad de planes previos, entrenamiento del personal y procedimientos para neutralizar el daño.'
+        },
+        {
+          id: 'N2-30', type: 'calc', topic: 'Supervivencia según pH en esporas de Bacillus subtilis',
+          tip: 'Compara el tiempo de supervivencia a pH 4,4 (2 min) y pH 6,8 (11 min).',
+          title: 'Cálculo de diferencia de tiempo de supervivencia según pH',
+          scenario: 'En ensayos de termorresistencia de esporas de Bacillus subtilis, el tiempo de supervivencia es de 2 min a pH 4,4 y de 11 min a pH 6,8. ¿Cuántos minutos mayor es la supervivencia a pH 6,8 respecto a pH 4,4 y cuántas veces mayor es (11 / 2)?',
+          inputs: [
+            { id: 'diffPh', label: 'Diferencia en minutos (11 - 2)', type: 'number', ph: 'Ej. 9' },
+            { id: 'ratioPh', label: 'Cociente (11 / 2)', type: 'number', ph: 'Ej. 5.5' }
+          ],
+          check: (v) => Number(v.diffPh) === 9 && Math.abs(Number(v.ratioPh) - 5.5) <= 0.1,
+          steps: [
+            '1. Supervivencia a pH 6,8 = 11 min; a pH 4,4 = 2 min.',
+            '2. Diferencia: 11 − 2 = 9 minutos.',
+            '3. Cociente: 11 / 2 = 5,5 veces mayor.'
+          ]
+        }
+      ],
+
+      3: [
+        // NIVEL 3 (30 preguntas estilo examen superior: EXCEPTO, INCORRECTA, bloques V/F de 10 ítems con análisis, cuadros poblados, 3-4 huecos y cálculos)
+        {
+          id: 'N3-01', type: 'vf10', topic: 'Indicadores, coliformes, enterococos y E. coli',
+          prompt: 'Responde Verdadero (V) o Falso (F) en los 10 enunciados siguientes de nivel de examen:',
+          items: [
+            { text: 'Un indicador de seguridad ideal debe desaparecer antes que el patógeno para evitar descartar alimentos aptos.', ans: false, why: 'Falso. Debe estar en mayor número mientras exista el patógeno y persistir igual o ligeramente más tiempo.' },
+            { text: 'Los coliformes comprenden Citrobacter, Enterobacter, Klebsiella y Escherichia.', ans: true, why: 'Verdadero. Son los 4 géneros de Enterobacteriaceae asociados a coliformes en el curso.' },
+            { text: 'En hortalizas escaldadas y congeladas, el recuento de coliformes tiene siempre un significado sanitario directo de contaminación fecal.', ans: false, why: 'Falso. Microorganismos como Enterobacter se asocian a vegetales, por lo que su recuento allí carece de significado sanitario directo.' },
+            { text: 'En productos cárnicos de aves, Salmonella puede existir antes del sacrificio, limitando la interpretación de pruebas de coliformes fecales.', ans: true, why: 'Verdadero. Al existir microorganismos antes del sacrificio, no se asocian exclusivamente a contaminación posterior al sacrificio.' },
+            { text: 'Los enterococos son bacilos Gram negativos con menor resistencia a la congelación que los coliformes.', ans: false, why: 'Falso. Los enterococos son cocos Gram positivos con mayor resistencia a congelación y desecación.' },
+            { text: 'Los enterococos toleran medios con 6,5% de cloruro de sodio y muestran supervivencia alta en alimentos congelados y deshidratados.', ans: true, why: 'Verdadero. Ese es uno de los contrastes clásicos entre enterococos y coliformes.' },
+            { text: 'EHEC crece a 44,5 °C en condiciones estándar sin necesidad de modificar las sales biliares.', ans: false, why: 'Falso. En el temario se indica que EHEC no crece a 44,5 °C salvo si se reducen las sales biliares a 0,112%.' },
+            { text: 'En alimentos ácidos, E. coli mantiene valor como indicador debido a su relativa resistencia a pH bajos.', ans: true, why: 'Verdadero. Su tolerancia relativa a pH bajos le confiere utilidad particular en alimentos ácidos.' },
+            { text: 'La presencia elevada de Staphylococcus aureus se vincula a manipuladores, equipos o materias primas contaminadas y, con mal manejo/temperatura, a enterotoxinas.', ans: true, why: 'Verdadero. S. aureus se asocia a mala higiene de manipuladores/equipos y condiciones inadecuadas de limpieza y temperatura.' },
+            { text: 'Un recuento elevado de aerobios mesófilos indica siempre que el alimento es estéril y libre de deterioro.', ans: false, why: 'Falso. Recuentos elevados de aerobios mesófilos sugieren materias primas contaminadas, sanidad deficiente o mal tiempo/temperatura y posible descomposición.' }
+          ]
+        },
+        {
+          id: 'N3-02', type: 'mcq', topic: 'Criterios de indicador de seguridad (EXCEPTO)',
+          prompt: 'EXCEPTO: ¿Cuál de las siguientes condiciones NO es un criterio requerido para un microorganismo indicador de seguridad alimentaria?',
+          options: [
+            'Estar ausente en el alimento cuando el patógeno está presente y tener cinética de muerte mucho más rápida',
+            'Tener un historial constante de asociación con el patógeno de interés',
+            'Poseer requerimientos y velocidad de crecimiento iguales o superiores a los del patógeno',
+            'Ser detectable y distinguible fácil y rápidamente'
+          ],
+          correct: 0,
+          trap: 'Pregunta con EXCEPTO sobre cinética y presencia del indicador',
+          why: 'El indicador debe estar presente cuando esté el patógeno, en mayor número mientras este exista y persistir igual o ligeramente más tiempo.'
+        },
+        {
+          id: 'N3-03', type: 'calc', topic: 'Plan de 3 clases con c = 1 (Carnes procesadas)',
+          prompt: 'Para E. coli en carnes procesadas refrigeradas o congeladas (criterio de 3 clases: n = 5, c = 1, m = 50 UFC/g, M = 5×10² UFC/g), se obtienen los recuentos 15, 45, 110, 180 y 30 UFC/g. ¿Cuántas unidades superan m (sin exceder M) y cuál es la conclusión sobre el lote?',
+          options: [
+            '2 unidades superan m (110 y 180 UFC/g), y como c = 1, el lote NO CUMPLE',
+            '1 unidad supera m, y el lote CUMPLE',
+            '0 unidades superan m, y el lote CUMPLE',
+            '5 unidades superan M, y el lote CUMPLE'
+          ],
+          correct: 0,
+          trap: 'Comparación de excedentes entre m y M frente al límite c = 1',
+          why: 'm = 50 UFC/g y M = 500 UFC/g. Dos muestras (110 y 180 UFC/g) están por encima de 50 sin superar 500; al ser mayor que c = 1, el lote NO CUMPLE.'
+        },
+        {
+          id: 'N3-04', type: 'table', topic: 'Comparación operativa entre Coliformes y Enterococos',
+          prompt: 'Completa la información faltante del cuadro comparativo entre Coliformes y Enterococos:',
+          headers: ['Aspecto evaluado', 'Coliformes', 'Enterococos'],
+          rows: [
+            { label: 'Morfología y tinción de Gram', ans: ['bacilos gram negativos', 'bacilos', 'gram negativos'], show: 'Bacilos Gram (-)', ph: 'Coliformes...' },
+            { label: 'Supervivencia en alimentos congelados', ans: ['baja', 'generalmente baja'], show: 'Generalmente baja', ph: 'Coliformes...' },
+            { label: 'Supervivencia en congelados (Enterococos)', ans: ['alta'], show: 'Alta', ph: 'Enterococos...' }
+          ],
+          theory: 'Los coliformes son bacilos Gram negativos con supervivencia generalmente baja en congelados; los enterococos son cocos Gram positivos con alta supervivencia en congelados y deshidratados.'
+        },
+        {
+          id: 'N3-05', type: 'mcq', topic: 'Normativa HACCP en el Perú (INCORRECTA)',
+          prompt: 'Marque la alternativa INCORRECTA respecto a los antecedentes y normas del sistema HACCP en el Perú:',
+          options: [
+            'En 1996 se inicia en productos hidrobiológicos de exportación y se dicta el D.S. N.° 01-97-SA',
+            'En 1998 se aprueba el D.S. N.° 007-98-SA como patrón de referencia para control de calidad sanitaria e inocuidad',
+            'En 2006 se emite la R.M. 449-2006/MINSA sobre aplicación del sistema HACCP en fabricación de alimentos y bebidas',
+            'El sistema HACCP en el Perú prohíbe el uso de registros y no exige validación del plan en planta'
+          ],
+          correct: 3,
+          trap: 'Afirmación falsa sobre registros y validación del Plan HACCP',
+          why: 'El Plan HACCP exige registros (Principio 7) y validación técnica del plan en planta por la autoridad sanitaria competente.'
+        },
+        {
+          id: 'N3-06', type: 'fill', topic: 'Pasos preliminares y principios de HACCP',
+          prompt: 'Completa la organización de los 12 pasos HACCP: los pasos (1) __________ a (2) __________ son preliminares, y los pasos (3) __________ a (4) __________ corresponden a los Principios 1 a 7.',
+          blanks: [
+            { n: '(1)', ans: ['1', 'uno'], show: '1' },
+            { n: '(2)', ans: ['5', 'cinco'], show: '5' },
+            { n: '(3)', ans: ['6', 'seis'], show: '6' },
+            { n: '(4)', ans: ['12', 'doce'], show: '12' }
+          ],
+          theory: 'Los pasos 1 a 5 son preliminares (equipo, descripción del producto, uso previsto, diagrama de flujo, confirmación in situ) y los pasos 6 a 12 corresponden a los Principios 1 a 7.'
+        },
+        {
+          id: 'N3-07', type: 'mcq', topic: 'Validación frente a verificación',
+          prompt: '¿Qué diferencia conceptual existe entre VALIDACIÓN y VERIFICACIÓN en el sistema HACCP?',
+          options: [
+            'La validación constata que los elementos del plan son efectivos; la verificación aplica métodos, ensayos y revisión de registros para constatar el cumplimiento del plan',
+            'La validación solo consiste en limpiar pisos y la verificación en cambiar el nombre comercial',
+            'Ambas son idénticas y significan únicamente pesar el producto terminado',
+            'La verificación elimina la necesidad de establecer límites críticos'
+          ],
+          correct: 0,
+          trap: 'Precisión conceptual entre validación y verificación',
+          why: 'Validar es constatar que los elementos del plan HACCP son efectivos; verificar es aplicar métodos, ensayos, auditorías y examen de registros/desviaciones para comprobar que el plan se cumple.'
+        },
+        {
+          id: 'N3-08', type: 'table', topic: 'Análisis de peligros en recepción de conchas vivas',
+          prompt: 'Completa el tipo de peligro y la medida preventiva correspondiente en cada fila:',
+          headers: ['Peligro en recepción de conchas vivas', 'Tipo', 'Medida preventiva / Criterio (completa)'],
+          rows: [
+            { label: 'Biotoxinas marinas (ASP, DSP, PSP, NSP)', ans: ['quimico', 'químico'], show: 'Químico · Zonas habilitadas (DIGESA)', ph: 'Tipo de peligro...' },
+            { label: 'Bacterias patógenas del área de recolección', ans: ['biologico', 'biológico'], show: 'Biológico · Zonas habilitadas (SANIPES)', ph: 'Tipo de peligro...' },
+            { label: 'Contaminación por combustible en embarcaciones', ans: ['quimico', 'químico'], show: 'Químico · Análisis organoléptico / proveedores', ph: 'Tipo de peligro...' }
+          ],
+          theory: 'Las biotoxinas marinas (ASP, DSP, PSP, NSP) y la contaminación por combustible son peligros químicos; las bacterias patógenas del área de recolección son peligros biológicos.'
+        },
+        {
+          id: 'N3-09', type: 'calc', topic: 'Diferencia de ciclos logarítmicos en recuento microbiano',
+          prompt: 'Un alimento fresco alcanza un recuento de 1 × 10⁷ UFC/g (asociado a deterioro avanzado en frescos) mientras otro muestra 1 × 10³ UFC/g. ¿Cuántos ciclos logarítmicos (log₁₀) de diferencia hay entre ambos?',
+          options: [
+            '4 ciclos logarítmicos (log₁₀ 10⁷ − log₁₀ 10³ = 7 − 3 = 4)',
+            '0,4 ciclos logarítmicos',
+            '10 ciclos logarítmicos',
+            '1 ciclo logarítmico'
+          ],
+          correct: 0,
+          trap: 'Cálculo logarítmico en base 10 a partir de notación científica',
+          why: 'log₁₀(10⁷) = 7 y log₁₀(10³) = 3; la diferencia es 7 − 3 = 4 unidades logarítmicas (una relación de 10 000 veces).'
+        },
+        {
+          id: 'N3-10', type: 'vf10', topic: 'Legislación, organismos, cadena alimentaria y conservación',
+          prompt: 'Responde Verdadero (V) o Falso (F) en los 10 enunciados siguientes de nivel de examen:',
+          items: [
+            { text: 'La norma ISO 9001 abarca desde el diseño y desarrollo del producto hasta el servicio postventa.', ans: true, why: 'Verdadero. Es la más amplia de las tres normas de la serie ISO 9000 orientadas a certificación.' },
+            { text: 'La norma ISO 9003 cubre exclusivamente el diseño de naves industriales y no inspecciones ni ensayos.', ans: false, why: 'Falso. ISO 9003 se orienta a la capacidad de inspección y prueba (informes y ensayos finales).' },
+            { text: 'La norma ISO 22000:2005 corresponde a un sistema de gestión de la inocuidad alimentaria.', ans: true, why: 'Verdadero. Busca definir requisitos para gestionar la inocuidad y avanzar hacia la validación y certificación de planes HACCP.' },
+            { text: 'La Ley N.° 27014 se vincula a la prevención de riesgos derivados de la biotecnología.', ans: true, why: 'Verdadero. Figura entre los requisitos legales citados en el temario.' },
+            { text: 'En el transporte de alimentos, los vehículos pueden transportar indistintamente sustancias tóxicas o plaguicidas junto con alimentos listos.', ans: false, why: 'Falso. El vehículo debe destinarse solo a alimentos, mantenerse limpio/desinfectado y tener superficies lisas e impermeables.' },
+            { text: 'En la fase de crecimiento logarítmico, las células vegetativas son menos termorresistentes que al final de la fase lag o en fase estacionaria.', ans: true, why: 'Verdadero. La termorresistencia es máxima al final de la fase lag y muy alta en fase estacionaria, disminuyendo en fase logarítmica.' },
+            { text: 'Las esporas inmaduras (jóvenes) suelen ser más termorresistentes que las esporas maduras.', ans: false, why: 'Falso. Las esporas jóvenes o inmaduras son menos termorresistentes que las maduras.' },
+            { text: 'La radapertización emplea dosis de 30 a 40 kGy con objetivo de esterilidad comercial.', ans: true, why: 'Verdadero. Radapertización (30–40 kGy) busca esterilidad comercial; radicidación (2,5–10 kGy) patógenos; radurización (0,75–2,5 kGy) alterantes.' },
+            { text: 'El ácido sórbico actúa frente a microorganismos catalasa positivos e inhibe contaminantes aeróbicos en alimentos fermentados.', ans: true, why: 'Verdadero. Es un ácido orgánico usado como conservador/micostático en concentraciones bajas (ej. 0,01–0,03%).' },
+            { text: 'El cloro está prohibido en plantas de alimentos y no puede usarse para desinfección de agua o equipos.', ans: false, why: 'Falso. El cloro se emplea como desinfectante de equipos y agua (y tratamiento de harinas); los restringidos/prohibidos por toxicidad o carcinogénesis son otros como dietilpirocarbonato, ácido bórico y ácido salicílico.' }
+          ]
+        },
+        {
+          id: 'N3-11', type: 'mcq', topic: 'Compuestos químicos en conservación (EXCEPTO)',
+          prompt: 'EXCEPTO: ¿Cuál de las siguientes afirmaciones sobre agentes químicos de conservación o desinfección NO es correcta según el temario?',
+          options: [
+            'El dietilpirocarbonato puede descomponerse formando etiluretano (cancerígeno) y su uso es prohibido en la mayoría de países',
+            'El ácido bórico y el ácido salicílico tienen uso restringido a nivel mundial por toxicidad',
+            'El óxido de etileno es altamente tóxico y se usa únicamente para desinfección de equipos',
+            'Los nitritos carecen de efecto sobre Clostridium y se emplean solo para endulzar bebidas carbonatadas'
+          ],
+          correct: 3,
+          trap: 'Afirmación falsa sobre el rol de los nitritos',
+          why: 'Los nitritos se emplean en curados y son muy efectivos contra bacterias esporoformadoras como Clostridium (incluyendo C. botulinum).'
+        },
+        {
+          id: 'N3-12', type: 'fill', topic: 'Normas sanitarias de referencia',
+          prompt: 'Completa las referencias normativas estudiadas: la guía técnica de análisis microbiológico de superficies es la R.M. N.° (1) __________-2007/MINSA; la norma sanitaria de criterios microbiológicos de referencia es la R.M. N.° (2) __________-2008/MINSA; y la ley de biotecnología es la Ley N.° (3) __________.',
+          blanks: [
+            { n: '(1)', ans: ['461'], show: '461' },
+            { n: '(2)', ans: ['591'], show: '591' },
+            { n: '(3)', ans: ['27014'], show: '27014' }
+          ],
+          theory: 'R.M. 461-2007/MINSA corresponde a superficies en contacto con alimentos; R.M. 591-2008/MINSA a criterios microbiológicos; Ley N.° 27014 a prevención de riesgos derivados de la biotecnología.'
+        },
+        {
+          id: 'N3-13', type: 'calc', topic: 'Incremento de tiempo térmico por concentración de esporas',
+          prompt: 'A 120 °C, destruir todas las esporas toma 9 min con 500 esporas/mL y 14 min con 50 000 esporas/mL. ¿Cuántos minutos adicionales se requieren y cuál es el factor de aumento de concentración inicial (50 000 / 500)?',
+          options: [
+            '5 minutos adicionales (14 − 9) y factor de 100 veces (50 000 / 500)',
+            '50 minutos adicionales y factor de 2 veces',
+            '1 minuto adicional y factor de 10 veces',
+            '0 minutos adicionales y factor de 5 veces'
+          ],
+          correct: 0,
+          trap: 'Cálculo combinado de diferencia temporal y razón de concentraciones',
+          why: '14 − 9 = 5 minutos adicionales; 50 000 / 500 = 100 veces mayor concentración inicial.'
+        },
+        {
+          id: 'N3-14', type: 'table', topic: 'Modalidades de irradiación de alimentos',
+          prompt: 'Completa la dosis o el objetivo principal de cada modalidad de irradiación:',
+          headers: ['Modalidad', 'Dosis (kGy)', 'Objetivo principal (completa)'],
+          rows: [
+            { label: 'Radapertización', ans: ['30 a 40', '30-40', '30–40'], show: '30–40 kGy · Esterilidad comercial', ph: 'Dosis kGy...' },
+            { label: 'Radicidación', ans: ['2,5 a 10', '2.5 a 10', '2,5-10', '2.5-10'], show: '2,5–10 kGy · Reducción de patógenos viables', ph: 'Dosis kGy...' },
+            { label: 'Radurización', ans: ['0,75 a 2,5', '0.75 a 2.5', '0,75-2,5', '0.75-2.5'], show: '0,75–2,5 kGy · Reducción de alterantes viables', ph: 'Dosis kGy...' }
+          ],
+          theory: 'Radapertización (30–40 kGy) busca esterilidad comercial; radicidación (2,5–10 kGy) reduce patógenos viables; radurización (0,75–2,5 kGy) reduce microorganismos alterantes viables.'
+        },
+        {
+          id: 'N3-15', type: 'mcq', topic: 'ETAs y patógenos emergentes (INCORRECTA)',
+          prompt: 'Marque la alternativa INCORRECTA sobre patógenos y enfermedades transmitidas por alimentos:',
+          options: [
+            'Salmonella typhimurium DT104 se señala entre los patógenos emergentes con cepas multidrogorresistentes',
+            'Enterobacter sakazakii se asocia a leche y neonatos, pudiendo causar bacteriemia, enterocolitis necrotizante o meningitis',
+            'Vibrio vulnificus se vincula a ostras crudas y puede producir septicemia y lesiones cutáneas',
+            'Giardia lamblia y Entamoeba histolytica son bacterias esporuladas aerobias estrictas'
+          ],
+          correct: 3,
+          trap: 'Clasificación taxonómica incorrecta de protozoarios',
+          why: 'Giardia lamblia y Entamoeba histolytica son protozoarios parásitos transmitidos por alimentos/agua (quistes), no bacterias esporuladas.'
+        },
+        {
+          id: 'N3-16', type: 'vf10', topic: 'ETAs, parásitos, micotoxinas y E. coli O157:H7',
+          prompt: 'Responde Verdadero (V) o Falso (F) en los 10 enunciados siguientes de nivel de examen:',
+          items: [
+            { text: 'Shigella actúa en la mucosa del intestino grueso, afecta especialmente a niños y puede producir disentería bacilar.', ans: true, why: 'Verdadero. Secreta enterotoxinas que destruyen células epiteliales en el intestino grueso (P.I. 1–4 días).' },
+            { text: 'En adultos, la excreción de E. coli O157 suele durar 1 semana o menos, mientras que en niños puede extenderse alrededor de 3 semanas.', ans: true, why: 'Verdadero. Ese contraste de período de transmisibilidad/excreción figura en las diapositivas de transmisión.' },
+            { text: 'La dosis infectiva de E. coli O157:H7 es superior a 10 millones de células en todos los casos.', ans: false, why: 'Falso. La infección por E. coli O157 puede adquirirse con muy pocas células (entre 10 y 100 bacterias).' },
+            { text: 'E. coli O157:H7 se adhiere a las células epiteliales del colon y expresa toxinas tipo Shiga sin invadir la submucosa.', ans: true, why: 'Verdadero. La adhesión y expresión de toxinas Shiga (Stx1 / Stx2) dañan el epitelio y el endotelio vascular.' },
+            { text: 'Las toxinas Shiga o verotoxinas bloquean la síntesis proteica al actuar sobre la maquinaria ribosómica de células con receptor Gb.', ans: true, why: 'Verdadero. El bloqueo de la síntesis proteica induce muerte celular (endotelio renal, epitelio intestinal, etc.).' },
+            { text: 'La tríada clínica de SHU/PTT incluye insuficiencia renal aguda, anemia hemolítica microangiopática y trombocitopenia.', ans: true, why: 'Verdadero. Son los tres componentes clásicos descritos en la clase.' },
+            { text: 'Los genes de las toxinas Shiga (Stx1 y Stx2) se localizan en bacteriófagos lisogénicos integrados al genoma.', ans: true, why: 'Verdadero. Están codificadas por genes lisogénicos en bacteriófagos.' },
+            { text: 'Los lavados con hipoclorito de sodio eliminan con total eficacia a E. coli O157:H7 que ya penetró al tejido vegetal por las raíces.', ans: false, why: 'Falso. Cuando ingresan por las raíces al tejido de la planta, los lavados con hipoclorito resultan ineficaces.' },
+            { text: 'Para carne molida, la FDA recomienda temperaturas internas mínimas de 86,1 °C durante 15 segundos.', ans: true, why: 'Verdadero. Consta en las recomendaciones preventivas de la diapositiva 29.' },
+            { text: 'E. coli O157:H7 fermenta rápidamente el sorbitol y produce β-glucuronidasa en medios estándar.', ans: false, why: 'Falso. E. coli O157:H7 no fermenta el sorbitol y no produce β-glucuronidasa.' }
+          ]
+        },
+        {
+          id: 'N3-17', type: 'fill', topic: 'Subtipos patógenos de E. coli',
+          prompt: 'Completa los acrónimos de grupos de E. coli: (1) __________ se asocia a diarrea del viajero; (2) __________ a diarrea enteroinvasiva; (3) __________ a diarrea infantil persistente (enteroagregativa); y (4) __________ a colitis hemorrágica y SHU.',
+          blanks: [
+            { n: '(1)', ans: ['etec'], show: 'ETEC' },
+            { n: '(2)', ans: ['eiec'], show: 'EIEC' },
+            { n: '(3)', ans: ['eaec'], show: 'EAEC' },
+            { n: '(4)', ans: ['ehec'], show: 'EHEC' }
+          ],
+          theory: 'ETEC = enterotoxigénica; EIEC = enteroinvasiva; EAEC = enteroagregativa; EHEC = enterohemorrágica.'
+        },
+        {
+          id: 'N3-18', type: 'table', topic: 'Enfermedades parasitarias transmitidas por alimentos',
+          prompt: 'Completa el agente causal y el alimento asociado en cada parasitosis:',
+          headers: ['Enfermedad', 'Agente causal / Alimento implicado (completa)'],
+          rows: [
+            { label: 'Anisaquiasis', ans: ['anisakis', 'pescado'], show: 'Anisakis spp. · Pescado crudo o mal cocido', ph: 'Agente / alimento...' },
+            { label: 'Teniasis por solium', ans: ['taenia solium', 'cerdo'], show: 'Taenia solium · Carne de cerdo cruda o mal cocida', ph: 'Agente / alimento...' },
+            { label: 'Triquinosis', ans: ['trichinella spiralis', 'trichinella', 'cerdo'], show: 'Trichinella spiralis · Cerdo / caza cruda o mal cocida', ph: 'Agente / alimento...' }
+          ],
+          theory: 'Anisaquiasis se asocia a pescado crudo o poco cocido (Anisakis spp.); la teniasis por Taenia solium y la triquinosis (Trichinella spiralis) a carne de cerdo cruda o mal cocida.'
+        },
+        {
+          id: 'N3-19', type: 'calc', topic: 'Proyección de casos a partir de tasa de incidencia',
+          prompt: 'Se reporta una incidencia de 22 casos de SHU por cada 100 000 niños (6–48 meses). Si se proyecta esa tasa a 500 000 niños del mismo grupo etario, ¿cuántos casos esperados resultan y qué porcentaje representa 22 sobre 100 000?',
+          options: [
+            '110 casos esperados (22 × 5) y 0,022% (22 / 100 000 × 100)',
+            '220 casos esperados y 2,2%',
+            '22 casos esperados y 22%',
+            '1 100 casos esperados y 1,1%'
+          ],
+          correct: 0,
+          trap: 'Proyección proporcional y conversión de tasa por 100 000 a porcentaje',
+          why: '500 000 / 100 000 = 5 → 22 × 5 = 110 casos esperados. En porcentaje: (22 / 100 000) × 100 = 0,022%.'
+        },
+        {
+          id: 'N3-20', type: 'mcq', topic: 'Pérdida de producción de toxinas en subcultivos (EXCEPTO)',
+          prompt: 'EXCEPTO: ¿Cuál de las siguientes afirmaciones sobre E. coli O157:H7 y sus toxinas NO corresponde al temario?',
+          options: [
+            'Algunas cepas pueden dejar de producir toxinas por inestabilidad genética tras repetidos cultivos en laboratorio',
+            'La enterohemolisina / β-hemolisina se asocia a pO157 (~90 Kb) y muestra relación con la síntesis de verotoxinas',
+            'La toxina Shiga es considerada una toxina potente y la bacteria figura entre agentes de preocupación bioterrorista',
+            'Todas las cepas de E. coli O157:H7 son incapaces de adherirse a células epiteliales o endoteliales'
+          ],
+          correct: 3,
+          trap: 'Afirmación contradictoria sobre adherencia y patogenicidad de E. coli O157:H7',
+          why: 'E. coli O157:H7 se adhiere al epitelio del colon y produce citotoxinas que lesionan células que expresan el receptor Gb.'
+        },
+        {
+          id: 'N3-21', type: 'fill', topic: 'Rutas de contaminación de E. coli O157 en carne picada',
+          prompt: 'Completa las etapas del recorrido de E. coli O157 en carne picada y hamburguesa: parte del (1) __________ (bovinos portadores/diarreicos/sanos), pasa por contaminación de piel y (2) __________ (cuereado, eviscerado, desposte), continúa en la (3) __________ y formateado, y se agrava por conservación inadecuada o (4) __________ insuficiente.',
+          blanks: [
+            { n: '(1)', ans: ['origen', 'ganado', 'bovinos'], show: 'origen / ganado' },
+            { n: '(2)', ans: ['faena', 'beneficio'], show: 'faena' },
+            { n: '(3)', ans: ['picadora', 'carne picada', 'molienda'], show: 'picadora / carne picada' },
+            { n: '(4)', ans: ['coccion', 'cocción'], show: 'cocción' }
+          ],
+          theory: 'El recorrido abarca origen en bovinos, contaminación en faena/desposte, transferencia en picadora/formateado, multiplicación por mala conservación y manifestación de ETA por cocción insuficiente o consumo crudo.'
+        },
+        {
+          id: 'N3-22', type: 'table', topic: 'Criterios de muestreo para coliformes y E. coli',
+          prompt: 'Completa el plan de muestreo (n, c, m o M) correspondiente a cada producto según el temario:',
+          headers: ['Producto / Categoría', 'Parámetros de muestreo (completa)'],
+          rows: [
+            { label: 'Leche desecada (Coliformes)', ans: ['n=5', 'c=1', 'm=10', '10^2', '100'], show: '3 clases · n = 5, c = 1, m = 10, M = 10²', ph: 'n, c, m, M...' },
+            { label: 'Carne de cangrejo cocida lista para comer (Coliformes)', ans: ['n=5', 'c=2', '500', '5000', '5.000'], show: '3 clases · n = 5, c = 2, m = 500, M = 5.000', ph: 'n, c, m, M...' },
+            { label: 'Agua embotellada (E. coli)', ans: ['n=5', 'c=0', '0'], show: '2 clases · n = 5, c = 0, m = 0', ph: 'n, c, m...' }
+          ],
+          theory: 'En leche desecada (coliformes): 3 clases, n=5, c=1, m=10, M=10²; en carne de cangrejo cocida lista para comer: 3 clases, n=5, c=2, m=500, M=5.000; en agua embotellada (E. coli): 2 clases, n=5, c=0, m=0.'
+        },
+        {
+          id: 'N3-23', type: 'calc', topic: 'Proporción de cepas de coliformes fecales',
+          prompt: 'En el temario se indica que los coliformes fecales contienen E. coli en torno al 80–90%. Si en una muestra de 200 colonias confirmadas de coliformes fecales el 85% corresponde a E. coli, ¿cuántas colonias corresponden a E. coli y cuántas al resto (15%)?',
+          options: [
+            '170 colonias de E. coli y 30 colonias del resto',
+            '85 colonias de E. coli y 115 colonias del resto',
+            '150 colonias de E. coli y 50 colonias del resto',
+            '20 colonias de E. coli y 180 colonias del resto'
+          ],
+          correct: 0,
+          trap: 'Cálculo porcentual directo sobre un total de 200 colonias',
+          why: '85% de 200 = 0,85 × 200 = 170 colonias de E. coli; resto: 200 − 170 = 30 colonias (15%).'
+        },
+        {
+          id: 'N3-24', type: 'mcq', topic: 'Alimentos y reservorios de Salmonella',
+          prompt: '¿Cuál es una diferencia clave entre Salmonella typhi y las salmonelas que causan gastroenteritis (salmonelosis)?',
+          options: [
+            'S. typhi está adaptada al ser humano como reservorio y causa fiebre entérica/tifoidea (P.I. 7–28 d), mientras que la gastroenteritis tiene P.I. más corto (horas/pocos días) y reservorios animales y humanos',
+            'S. typhi se transmite solo por picadura de mosquitos y nunca por agua o alimentos',
+            'Las salmonelas de gastroenteritis tienen un período de incubación de 6 meses',
+            'S. typhi es un hongo filamentoso que crece en cereales secos'
+          ],
+          correct: 0,
+          trap: 'Diferencia epidemiológica y clínica entre fiebre tifoidea y gastroenteritis por Salmonella',
+          why: 'S. typhi produce fiebre tifoidea/entérica con reservorio humano y P.I. de 7–28 días; las salmonelosis gastrointestinales tienen incubación más corta y se asocian a heces de animales domésticos/salvajes y personas.'
+        },
+        {
+          id: 'N3-25', type: 'fill', topic: 'Ácidos orgánicos como conservadores',
+          prompt: 'Completa el uso de ácidos orgánicos en conservación: el ácido (1) __________ se emplea en quesos y horneados contra mohos y bacilos formadores de viscosidad; el ácido (2) __________ actúa contra microorganismos catalasa positivos; el ácido (3) __________ es muy eficaz como acidificante y conservador; y su eficacia depende del (4) __________ del alimento.',
+          blanks: [
+            { n: '(1)', ans: ['propionico', 'propiónico'], show: 'propiónico' },
+            { n: '(2)', ans: ['sorbico', 'sórbico'], show: 'sórbico' },
+            { n: '(3)', ans: ['acetico', 'acético'], show: 'acético' },
+            { n: '(4)', ans: ['ph'], show: 'pH' }
+          ],
+          theory: 'Ácido propiónico (mohos y viscosidad en pan/queso), ácido sórbico (catalasa positivos / contaminantes aeróbicos), ácido acético (acidificante y conservador), todos condicionados por el pH y factores del alimento.'
+        },
+        {
+          id: 'N3-26', type: 'table', topic: 'Contenido del manual o Plan HACCP',
+          prompt: 'Completa el componente o principio correspondiente de un Plan HACCP:',
+          headers: ['Elemento del Plan HACCP', 'Función / Contenido principal (completa)'],
+          rows: [
+            { label: 'Análisis de peligros (Principio 1)', ans: ['peligros', 'medidas preventivas', 'identificar'], show: 'Identificar/evaluar peligros significativos y medidas preventivas', ph: 'Función...' },
+            { label: 'Límites críticos (Principio 3)', ans: ['aceptabilidad', 'inaceptabilidad', 'criterio', 'limite'], show: 'Criterios que separan aceptabilidad e inaceptabilidad en un PCC', ph: 'Función...' },
+            { label: 'Verificación (Principio 6)', ans: ['cumplimiento', 'registros', 'ensayos', 'auditorias'], show: 'Comprobar mediante ensayos, revisiones y registros que el plan se cumple', ph: 'Función...' }
+          ],
+          theory: 'El Plan HACCP integra análisis de peligros y medidas preventivas, determinación de PCC, límites críticos, vigilancia, medidas correctivas, verificación y registros.'
+        },
+        {
+          id: 'N3-27', type: 'calc', topic: 'Duración de desviación en PCC de refrigeración',
+          prompt: 'Una cámara de refrigeración de PCC se controla cada 30 minutos. A las 14:00 está en 3 °C; a las 14:30 marca 9 °C (desviación) y se restablece a ≤ 4 °C a las 14:42. ¿Cuántos minutos duró la acción correctiva desde las 14:30 y cuál es el intervalo de control?',
+          inputs: [
+            { id: 'durC', label: 'Minutos de corrección (14:42 - 14:30)', type: 'number', ph: 'Ej. 12' },
+            { id: 'intC', label: 'Intervalo de control (min)', type: 'number', ph: 'Ej. 30' }
+          ],
+          check: (v) => Number(v.durC) === 12 && Number(v.intC) === 30,
+          steps: [
+            '1. Desviación detectada a las 14:30 (9 °C).',
+            '2. Corrección completada a las 14:42 → 42 − 30 = 12 minutos.',
+            '3. Intervalo entre controles: 30 minutos.'
+          ]
+        },
+        {
+          id: 'N3-28', type: 'mcq', topic: 'Verduras frescas como vehículo de patógenos (INCORRECTA)',
+          prompt: 'Marque la alternativa INCORRECTA respecto a patógenos en verduras frescas y mecanismos de transmisión:',
+          options: [
+            'El riego con aguas residuales, el uso de estiércol como abono y el mal manejo poscosecha favorecen la contaminación',
+            'En verduras frescas pueden presentarse patógenos como E. coli, Listeria monocytogenes, Campylobacter y Salmonella',
+            'Las heces fecales, roedores, aves, agua, suelo y contaminación cruzada participan en la cadena de transmisión',
+            'Las verduras frescas de mercado nunca presentan contaminación microbiana aunque se rieguen con aguas residuales'
+          ],
+          correct: 3,
+          trap: 'Negación de riesgos evidentes en verduras frescas',
+          why: 'Las verduras de mercado pueden presentar alta contaminación bacteriana por riego con aguas residuales, estiércol, manipulación y transporte/embalaje deficientes.'
+        },
+        {
+          id: 'N3-29', type: 'fill', topic: 'Principios de la legislación alimentaria',
+          prompt: 'Completa los principios de la legislación alimentaria del curso: protección de la (1) __________, planteamiento global integrado ((2) __________ a consumidor), principio de (3) __________, (4) __________ y transparencia.',
+          blanks: [
+            { n: '(1)', ans: ['salud'], show: 'salud' },
+            { n: '(2)', ans: ['granja'], show: 'granja' },
+            { n: '(3)', ans: ['precaucion', 'precaución'], show: 'precaución' },
+            { n: '(4)', ans: ['rastreabilidad', 'trazabilidad'], show: 'rastreabilidad' }
+          ],
+          theory: 'Los principios de la legislación alimentaria incluyen protección de la salud, enfoque integrado de granja a consumidor, precaución, protección de intereses del consumidor, rastreabilidad, participación ciudadana y transparencia.'
+        },
+        {
+          id: 'N3-30', type: 'calc', topic: 'Comparación de tiempos de muerte térmica en tabla',
+          prompt: 'Según los datos de muerte térmica en función de la temperatura (100 °C → 1 200 min; 120 °C → 19 min; 135 °C → 1 min), ¿cuántos minutos disminuyen entre 100 °C y 120 °C y cuál es el cociente 1 200 / 19 (redondeado a 1 decimal)?',
+          options: [
+            'Disminuyen 1 181 minutos y el cociente 1 200 / 19 ≈ 63,2 veces',
+            'Disminuyen 19 minutos y el cociente es 1,0',
+            'Aumentan 1 200 minutos y el cociente es 120,0',
+            'Disminuyen 100 minutos y el cociente es 12,0'
+          ],
+          correct: 0,
+          trap: 'Cálculo de reducción y cociente entre 100 °C y 120 °C',
+          why: '1 200 − 19 = 1 181 minutos de reducción; 1 200 / 19 ≈ 63,16 (~63,2 veces).'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // PERSISTENCIA POR PARTICIPANTE EN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'unmsm_microbio_participantes_v1';
+
+    function createEmptyParticipantState(name, variantSeed = 1) {
+      return {
+        name,
+        variantSeed,
+        level: 1,
+        qIndex: { 1: 0, 2: 0, 3: 0 },
+        answers: { 1: {}, 2: {}, 3: {} },
+        submitted: { 1: {}, 2: {}, 3: {} },
+        showTheoryManual: { 1: {}, 2: {}, 3: {} },
+        viewMode: 'question'
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.participants && Object.keys(parsed.participants).length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        // Fallback seguro si localStorage no está disponible
+      }
+      const initial = {
+        activeId: 'p_1',
+        participants: {
+          p_1: createEmptyParticipantState('Estudiante 1', 1)
+        }
+      };
+      saveStore(initial);
+      return initial;
+    }
+
+    function saveStore(store) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {
+        // Ignorar errores de cuota/privacidad
+      }
+    }
+
+    let store = loadStore();
+
+    function getActiveUser() {
+      if (!store.participants[store.activeId]) {
+        const firstKey = Object.keys(store.participants)[0];
+        store.activeId = firstKey;
+      }
+      const u = store.participants[store.activeId];
+      if (!u.qIndex) u.qIndex = { 1: 0, 2: 0, 3: 0 };
+      if (!u.answers) u.answers = { 1: {}, 2: {}, 3: {} };
+      if (!u.submitted) u.submitted = { 1: {}, 2: {}, 3: {} };
+      if (!u.showTheoryManual) u.showTheoryManual = { 1: {}, 2: {}, 3: {} };
+      if (!u.variantSeed) u.variantSeed = 1;
+      if (!u.viewMode) u.viewMode = 'question';
+      return u;
+    }
+
+    // =========================================================================
+    // SISTEMA DE ALTERNANCIA POR PARTICIPANTE / VARIANTE
+    // =========================================================================
+    function getOrderedQuestions(level, variantSeed) {
+      const base = BANK[level];
+      // Determinista según variantSeed + nivel para que el usuario no pierda su progreso al recargar,
+      // pero cambie al alternar variante o inscribir otro participante.
+      const indices = base.map((_, i) => i);
+      let seed = (variantSeed * 7919 + level * 104729) % 2147483647;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const tmp = indices[i];
+        indices[i] = indices[j];
+        indices[j] = tmp;
+      }
+      return indices.map(i => base[i]);
+    }
+
+    function rotateVariant() {
+      const u = getActiveUser();
+      u.variantSeed = (u.variantSeed % 12) + 1;
+      u.qIndex = { 1: 0, 2: 0, 3: 0 };
+      u.viewMode = 'question';
+      saveStore(store);
+      syncAll();
+    }
+
+    function focusParticipantPanel() {
+      const box = document.getElementById('newParticipantBox');
+      box.classList.remove('hidden');
+      const inp = document.getElementById('newParticipantName');
+      inp.focus();
+    }
+
+    function toggleNewParticipantForm() {
+      const box = document.getElementById('newParticipantBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('newParticipantName').focus();
+      }
+    }
+
+    function registerParticipant() {
+      const inp = document.getElementById('newParticipantName');
+      const name = (inp.value || '').trim();
+      if (!name) return;
+      const id = 'p_' + Date.now();
+      const nextSeed = Object.keys(store.participants).length + 1;
+      store.participants[id] = createEmptyParticipantState(name, nextSeed);
+      store.activeId = id;
+      inp.value = '';
+      document.getElementById('newParticipantBox').classList.add('hidden');
+      saveStore(store);
+      syncAll();
+    }
+
+    function selectParticipant(id) {
+      if (store.participants[id]) {
+        store.activeId = id;
+        saveStore(store);
+        syncAll();
+      }
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN DE NIVEL Y PREGUNTAS (1 EN 1)
+    // =========================================================================
+    function switchLevel(lvl) {
+      const u = getActiveUser();
+      u.level = lvl;
+      u.viewMode = 'question';
+      saveStore(store);
+      syncAll();
+    }
+
+    function jumpToQuestion(idx) {
+      const u = getActiveUser();
+      const cur = u.qIndex[u.level] || 0;
+      const qs = getOrderedQuestions(u.level, u.variantSeed);
+      if (idx > cur && !u.submitted[u.level][qs[cur].id]) return;
+      u.qIndex[u.level] = Math.max(0, Math.min(29, idx));
+      u.viewMode = 'question';
+      saveStore(store);
+      syncAll();
+    }
+
+    function prevQuestion() {
+      const u = getActiveUser();
+      const cur = u.qIndex[u.level];
+      if (cur > 0) {
+        u.qIndex[u.level] = cur - 1;
+        u.viewMode = 'question';
+        saveStore(store);
+        syncAll();
+      }
+    }
+
+    function nextQuestion() {
+      const u = getActiveUser();
+      const cur = u.qIndex[u.level];
+      const qs = getOrderedQuestions(u.level, u.variantSeed);
+      if (!u.submitted[u.level][qs[cur].id]) return;
+      if (cur < 29) {
+        u.qIndex[u.level] = cur + 1;
+        u.viewMode = 'question';
+        saveStore(store);
+        syncAll();
+      } else {
+        openSummaryView();
+      }
+    }
+
+    function openSummaryView() {
+      const u = getActiveUser();
+      u.viewMode = 'summary';
+      saveStore(store);
+      syncAll();
+    }
+
+    function backToQuestionView() {
+      const u = getActiveUser();
+      u.viewMode = 'question';
+      saveStore(store);
+      syncAll();
+    }
+
+    function syncAll() {
+      const u = getActiveUser();
+      const lvl = u.level;
+      const qs = getOrderedQuestions(lvl, u.variantSeed);
+      const idx = u.qIndex[lvl] || 0;
+      const subMap = u.submitted[lvl];
+
+      // Selector de participantes
+      const pSel = document.getElementById('participantSelect');
+      pSel.innerHTML = Object.entries(store.participants).map(([pid, pdata]) => {
+        const totalDone = [1, 2, 3].reduce((sum, n) => sum + Object.keys(pdata.submitted?.[n] || {}).length, 0);
+        return `<option value="${pid}" ${pid === store.activeId ? 'selected' : ''}>${esc(pdata.name)} (${totalDone}/90)</option>`;
+      }).join('');
+
+      document.getElementById('activeSeedBadge').textContent = `Variante #${u.variantSeed}`;
+
+      // Pestañas de nivel
+      [1, 2, 3].forEach(n => {
+        const el = document.getElementById(`tabLvl${n}`);
+        el.className = n === lvl
+          ? 'lvl-active text-left p-3.5 rounded-2xl border transition flex items-start gap-3'
+          : 'text-left p-3.5 rounded-2xl border border-white/20 bg-white/5 hover:bg-white/10 text-white transition flex items-start gap-3';
+      });
+
+      // Avance en cabecera
+      const answeredCount = Object.keys(subMap).length;
+      const correctCount = qs.reduce((acc, q) => acc + (subMap[q.id]?.isCorrect ? 1 : 0), 0);
+      const totalAnsweredAll = [1, 2, 3].reduce((acc, n) => acc + Object.keys(u.submitted[n] || {}).length, 0);
+      const totalCorrectAll = [1, 2, 3].reduce((acc, n) => {
+        const list = BANK[n];
+        return acc + list.reduce((s, q) => s + (u.submitted[n]?.[q.id]?.isCorrect ? 1 : 0), 0);
+      }, 0);
+
+      document.getElementById('hdrLvlNum').textContent = lvl;
+      document.getElementById('hdrProgressLabel').textContent = `${answeredCount} / 30`;
+      document.getElementById('hdrProgressBar').style.width = `${(answeredCount / 30) * 100}%`;
+      document.getElementById('hdrGlobalStats').textContent =
+        `Aciertos nivel: ${correctCount}/${answeredCount || 0} · General: ${totalCorrectAll}/${totalAnsweredAll} (de 90)`;
+
+      // Barra de pregunta
+      const lvlNames = {
+        1: 'Nivel 1 · Fundamentos',
+        2: 'Nivel 2 · Práctica Guiada',
+        3: 'Nivel 3 · Evaluación Superior'
+      };
+      document.getElementById('levelBadge').textContent = lvlNames[lvl];
+      document.getElementById('qCounterText').textContent = `Pregunta ${idx + 1} de 30`;
+
+      const curQ = qs[idx];
+      const typeLabels = {
+        vf: 'Verdadero / Falso',
+        vf5: 'Verdadero / Falso (5 ítems)',
+        vf10: 'Verdadero / Falso (10 ítems)',
+        mcq: 'Opción Múltiple',
+        fill: `Completar (${curQ.blanks?.length || 3} espacios)`,
+        table: 'Cuadro de Aplicación',
+        calc: 'Cálculo / Resolución'
+      };
+      document.getElementById('qTypePill').textContent = typeLabels[curQ.type] || 'Pregunta';
+      const nextTopBtn = document.getElementById('nextTopBtn');
+      if (nextTopBtn) {
+        const canAdvance = Boolean(subMap[curQ.id]);
+        nextTopBtn.disabled = !canAdvance;
+        nextTopBtn.title = canAdvance ? 'Pasar a la siguiente pregunta' : 'Primero comprueba tu respuesta';
+      }
+
+      const sel = document.getElementById('qJumpSelect');
+      sel.innerHTML = qs.map((q, i) => {
+        const st = subMap[q.id];
+        const mark = st ? (st.isCorrect ? '✓' : '✗') : '·';
+        return `<option value="${i}" ${i === idx ? 'selected' : ''}>${mark} P${i + 1}</option>`;
+      }).join('');
+
+      const stage = document.getElementById('stageArea');
+      if (u.viewMode === 'summary') {
+        stage.innerHTML = renderSummary(u, qs);
+      } else {
+        stage.innerHTML = renderQuestionCard(u, curQ, idx);
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE PREGUNTAS
+    // =========================================================================
+    function renderQuestionCard(u, q, idx) {
+      const lvl = u.level;
+      const savedAns = u.answers[lvl][q.id];
+      const sub = u.submitted[lvl][q.id];
+      const isSub = Boolean(sub);
+      const manualTheory = Boolean(u.showTheoryManual[lvl][q.id]);
+
+      let bodyHtml = '';
+
+      if (q.type === 'vf') {
+        bodyHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+            <button ${isSub ? 'disabled' : ''} onclick="pickVf('${q.id}', true)" class="p-4 rounded-2xl border text-left transition flex items-center justify-between ${
+              savedAns === true ? 'opt-picked font-bold' : 'border-slate-200 opt-hover bg-white'
+            } ${isSub ? 'cursor-default' : ''}">
+              <span>VERDADERO (V)</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">V</span>
+            </button>
+            <button ${isSub ? 'disabled' : ''} onclick="pickVf('${q.id}', false)" class="p-4 rounded-2xl border text-left transition flex items-center justify-between ${
+              savedAns === false ? 'opt-picked font-bold' : 'border-slate-200 opt-hover bg-white'
+            } ${isSub ? 'cursor-default' : ''}">
+              <span>FALSO (F)</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">F</span>
+            </button>
+          </div>
+        `;
+      } else if (q.type === 'vf5' || q.type === 'vf10') {
+        const pickedMap = savedAns || {};
+        bodyHtml = `
+          <div class="space-y-3 mt-4">
+            ${q.items.map((it, iIdx) => {
+              const userVal = pickedMap[iIdx];
+              const itemOk = isSub && userVal === it.ans;
+              return `
+                <div class="p-4 rounded-2xl border ${
+                  isSub ? (itemOk ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40') : 'border-slate-200 bg-slate-50/50'
+                }">
+                  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                    <p class="text-sm font-semibold text-slate-900 leading-snug">
+                      <span class="font-extrabold text-teal-800 mr-1.5">${iIdx + 1}.</span>${it.text}
+                    </p>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button ${isSub ? 'disabled' : ''} onclick="pickMultiVf('${q.id}', ${iIdx}, true)"
+                        class="px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition ${
+                          userVal === true ? 'opt-picked text-slate-950' : 'bg-white border-slate-300 text-slate-700 opt-hover'
+                        } ${isSub ? 'cursor-default' : ''}">
+                        V
+                      </button>
+                      <button ${isSub ? 'disabled' : ''} onclick="pickMultiVf('${q.id}', ${iIdx}, false)"
+                        class="px-3.5 py-1.5 rounded-xl border text-xs font-extrabold transition ${
+                          userVal === false ? 'opt-picked text-slate-950' : 'bg-white border-slate-300 text-slate-700 opt-hover'
+                        } ${isSub ? 'cursor-default' : ''}">
+                        F
+                      </button>
+                    </div>
+                  </div>
+                  ${isSub ? `
+                    <div class="mt-2.5 pt-2 border-t border-slate-200/80 text-xs leading-relaxed">
+                      <span class="font-extrabold ${itemOk ? 'text-emerald-700' : 'text-rose-700'}">
+                        ${itemOk ? '✓ Acertaste' : '✗ Erraste'}
+                      </span>
+                      <span class="text-slate-700 ml-1">
+                        · Marcaste: <strong>${userVal === undefined ? 'Sin marcar' : (userVal ? 'V' : 'F')}</strong>
+                        · Correcta: <strong>${it.ans ? 'V' : 'F'}</strong>
+                      </span>
+                      <div class="text-slate-800 mt-1">${it.why}</div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'mcq') {
+        bodyHtml = `
+          <div class="space-y-2.5 mt-4">
+            ${q.options.map((opt, oIdx) => {
+              const letter = ['a)', 'b)', 'c)', 'd)'][oIdx];
+              let cls = 'border-slate-200 opt-hover bg-white text-slate-800';
+              if (isSub) {
+                if (oIdx === q.correct) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+                else if (savedAns === oIdx && oIdx !== q.correct) cls = 'border-rose-400 bg-rose-50 text-rose-950';
+              } else if (savedAns === oIdx) {
+                cls = 'opt-picked text-slate-900 font-semibold';
+              }
+              return `
+                <button ${isSub ? 'disabled' : ''} onclick="pickMcq('${q.id}', ${oIdx})"
+                  class="w-full p-3.5 rounded-2xl border text-left transition text-sm flex items-start gap-3 ${cls} ${isSub ? 'cursor-default' : ''}">
+                  <span class="font-extrabold shrink-0">${letter}</span>
+                  <span>${opt}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'fill') {
+        const vals = savedAns || {};
+        bodyHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-4">
+            ${q.blanks.map((b, bIdx) => {
+              const uVal = vals[bIdx] || '';
+              const bOk = isSub && checkBlank(uVal, b.ans);
+              return `
+                <div class="p-3.5 rounded-2xl bg-slate-50 border ${
+                  isSub ? (bOk ? 'border-emerald-400 bg-emerald-50/40' : 'border-rose-400 bg-rose-50/40') : 'border-slate-200'
+                }">
+                  <label class="block text-xs font-extrabold text-slate-800 mb-1.5">Espacio ${b.n}</label>
+                  <input ${isSub ? 'disabled' : ''} type="text" value="${esc(uVal)}"
+                    oninput="setFillVal('${q.id}', ${bIdx}, this.value)" placeholder="Escribe tu respuesta..."
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  ${isSub ? `
+                    <div class="text-xs mt-1.5 font-bold ${bOk ? 'text-emerald-700' : 'text-rose-700'}">
+                      ${bOk ? `✓ Correcto (${b.show})` : `✗ Respuesta correcta: ${b.show}`}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'table') {
+        const vals = savedAns || {};
+        bodyHtml = `
+          <div class="mt-4 overflow-x-auto">
+            ${q.title ? `<div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">${q.title}</div>` : ''}
+            <table class="w-full text-sm text-left border-collapse min-w-[520px]">
+              <thead>
+                <tr class="bg-slate-900 text-white">
+                  ${q.headers.map(h => `<th class="p-3 font-semibold first:rounded-tl-xl last:rounded-tr-xl">${h}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 border border-slate-200">
+                ${q.rows.map((r, rIdx) => {
+                  const uVal = vals[rIdx] || '';
+                  const rOk = isSub && checkTableCell(uVal, r.ans);
+                  return `
+                    <tr class="bg-white">
+                      <td class="p-3 font-semibold text-slate-800">${r.label}</td>
+                      <td class="p-3">
+                        <input ${isSub ? 'disabled' : ''} type="text" value="${esc(uVal)}"
+                          oninput="setTableVal('${q.id}', ${rIdx}, this.value)" placeholder="${r.ph}"
+                          class="w-full px-3 py-1.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 ${
+                            isSub ? (rOk ? 'border-emerald-500 bg-emerald-50/40' : 'border-rose-400 bg-rose-50/40') : 'border-slate-300'
+                          }" />
+                        ${isSub ? `
+                          <div class="text-xs mt-1 font-bold ${rOk ? 'text-emerald-700' : 'text-rose-700'}">
+                            ${rOk ? `✓ Coincide (${r.show})` : `✗ Referencia: ${r.show}`}
+                          </div>
+                        ` : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (q.type === 'calc') {
+        const vals = savedAns || {};
+        bodyHtml = `
+          ${q.scenario ? `
+            <div class="mt-3 p-4 rounded-2xl bg-sky-50/80 border border-sky-200 text-sm text-slate-800 leading-relaxed">
+              ${q.scenario}
+            </div>
+          ` : ''}
+          ${Array.isArray(q.options) ? `
+            <div class="space-y-2.5 mt-4">
+              ${q.options.map((opt, oIdx) => {
+                const letter = ['a)', 'b)', 'c)', 'd)'][oIdx];
+                let cls = 'border-slate-200 opt-hover bg-white text-slate-800';
+                if (isSub) {
+                  if (oIdx === q.correct) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+                  else if (savedAns === oIdx && oIdx !== q.correct) cls = 'border-rose-400 bg-rose-50 text-rose-950';
+                } else if (savedAns === oIdx) {
+                  cls = 'opt-picked text-slate-900 font-semibold';
+                }
+                return `
+                  <button ${isSub ? 'disabled' : ''} onclick="pickMcq('${q.id}', ${oIdx})"
+                    class="w-full p-3.5 rounded-2xl border text-left transition text-sm flex items-start gap-3 ${cls} ${isSub ? 'cursor-default' : ''}">
+                    <span class="font-extrabold shrink-0">${letter}</span>
+                    <span>${opt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-4">
+              ${q.inputs.map(inp => {
+                const uVal = vals[inp.id] || '';
+                return `
+                  <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                    <label class="block text-xs font-bold text-slate-800 mb-1.5">${inp.label}</label>
+                    <input ${isSub ? 'disabled' : ''} type="${inp.type}" step="any" value="${esc(uVal)}"
+                      oninput="setCalcVal('${q.id}', '${inp.id}', this.value)" placeholder="${inp.ph}"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        `;
+      }
+
+      const tipHtml = (lvl === 2 && q.tip) ? `
+        <div class="mt-3 p-3 rounded-xl bg-teal-50/90 border border-teal-200 text-xs sm:text-sm text-teal-950 flex items-start gap-2">
+          <span class="font-extrabold shrink-0">Consejo:</span>
+          <span>${q.tip}</span>
+        </div>
+      ` : '';
+
+      const theoryBtnHtml = (lvl === 1 && q.theory) ? `
+        <button onclick="toggleManualTheory('${q.id}')" class="px-3.5 py-2 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-bold transition">
+          ${manualTheory ? 'Ocultar teoría' : 'Observar teoría'}
+        </button>
+      ` : '';
+
+      const theoryBoxHtml = (lvl === 1 && q.theory && (isSub || manualTheory)) ? `
+        <div class="mt-4 p-4 rounded-2xl bg-sky-50 border border-sky-200 text-xs sm:text-sm text-sky-950 leading-relaxed">
+          <div class="font-extrabold text-sky-900 mb-1">Base teórica:</div>
+          <div>${q.theory}</div>
+        </div>
+      ` : '';
+
+      let feedbackHtml = '';
+      if (isSub) {
+        if (q.type === 'vf5' || q.type === 'vf10') {
+          const okCount = sub.okCount || 0;
+          const totalItems = q.items.length;
+          feedbackHtml = `
+            <div class="mt-4 p-4 rounded-2xl border ${
+              sub.isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-amber-50 border-amber-300 text-amber-950'
+            } text-sm">
+              <div class="font-extrabold">
+                Resultado del bloque: acertaste ${okCount} de ${totalItems} enunciados (erraste ${totalItems - okCount}).
+              </div>
+              <div class="text-xs sm:text-sm mt-1">
+                Revisa en cada enunciado superior si acertaste o erraste, cuál era la respuesta correcta y su explicación teórica.
+              </div>
+            </div>
+          `;
+        } else if (q.type === 'calc' && q.steps) {
+          feedbackHtml = `
+            <div class="mt-4 p-4 rounded-2xl border ${
+              sub.isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-amber-50 border-amber-300 text-amber-950'
+            } text-sm">
+              <div class="font-extrabold mb-1.5">
+                ${sub.isCorrect ? '✓ Cálculo correcto · Resolución paso a paso:' : '✗ Resolución paso a paso del cálculo:'}
+              </div>
+              <ol class="space-y-1 text-xs sm:text-sm list-decimal list-inside leading-relaxed">
+                ${q.steps.map(s => `<li>${s}</li>`).join('')}
+              </ol>
+            </div>
+          `;
+        } else {
+          feedbackHtml = `
+            <div class="mt-4 p-4 rounded-2xl border ${
+              sub.isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-rose-50 border-rose-300 text-rose-950'
+            } text-sm">
+              <div class="font-extrabold mb-1">
+                ${sub.isCorrect ? '✓ Respuesta correcta' : '✗ Respuesta incorrecta · Revisa la explicación'}
+              </div>
+              <div class="text-xs sm:text-sm leading-relaxed">${q.why || q.theory || ''}</div>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 card-shadow">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg">${q.topic}</span>
+            <span class="text-xs font-semibold text-slate-500">Participante: ${esc(u.name)}</span>
+          </div>
+
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-3 leading-snug">${q.prompt}</h2>
+
+          ${tipHtml}
+          ${bodyHtml}
+          ${feedbackHtml}
+          ${theoryBoxHtml}
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 no-print">
+            <div>
+              ${theoryBtnHtml}
+            </div>
+            <div class="flex items-center gap-2">
+              ${!isSub ? `
+                <button onclick="submitQuestion('${q.id}')" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition shadow-sm">
+                  Comprobar respuesta
+                </button>
+              ` : `
+                <button onclick="retryQuestion('${q.id}')" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                  Volver a intentar
+                </button>
+              `}
+              <button onclick="nextQuestion()" ${isSub ? '' : 'disabled'} class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold transition" title="${isSub ? '' : 'Primero comprueba tu respuesta'}">
+                ${idx < 29 ? 'Siguiente pregunta →' : 'Ver resumen del nivel →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RESUMEN DE AVANCE Y ERRORES POR PARTICIPANTE
+    // =========================================================================
+    function renderSummary(u, qs) {
+      const lvl = u.level;
+      const subMap = u.submitted[lvl];
+      const totalSub = Object.keys(subMap).length;
+      const totalOk = qs.reduce((acc, q) => acc + (subMap[q.id]?.isCorrect ? 1 : 0), 0);
+      const wrongQs = qs.filter(q => subMap[q.id] && !subMap[q.id].isCorrect);
+
+      return `
+        <div class="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 card-shadow space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-700">
+                ${esc(u.name)} · Nivel ${lvl} · Variante #${u.variantSeed}
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+                Aciertos en nivel: ${totalOk} / 30 <span class="text-sm font-semibold text-slate-500">(Respondidas: ${totalSub} de 30)</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                Preguntas con error o pendientes de perfeccionar en este nivel: <strong>${wrongQs.length}</strong>.
+              </p>
+            </div>
+            <button onclick="backToQuestionView()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition self-start">
+              ← Volver a la pregunta
+            </button>
+          </div>
+
+          <div>
+            <h3 class="text-base font-bold text-slate-900 mb-3">Detalle de errores y respuestas correctas</h3>
+            ${wrongQs.length === 0 ? `
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900">
+                ${totalSub === 0 ? 'Aún no has respondido preguntas en este nivel.' : 'No tienes errores registrados en las preguntas respondidas de este nivel.'}
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${wrongQs.map((q) => {
+                  const qPos = qs.findIndex(item => item.id === q.id) + 1;
+                  let detail = q.why || q.theory || '';
+                  if (q.type === 'vf5' || q.type === 'vf10') {
+                    const pickedMap = u.answers[lvl][q.id] || {};
+                    detail = q.items.map((it, idx) => {
+                      const mark = pickedMap[idx] === undefined ? 'Sin marcar' : (pickedMap[idx] ? 'V' : 'F');
+                      const okFlag = pickedMap[idx] === it.ans ? 'OK' : 'ERROR';
+                      return `[${idx + 1}: ${okFlag} · marcaste ${mark}, correcta ${it.ans ? 'V' : 'F'} — ${it.why}]`;
+                    }).join(' ');
+                  } else if (q.type === 'calc' && q.steps) {
+                    detail = q.steps.join(' | ');
+                  }
+                  return `
+                    <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 text-sm">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-rose-950">Pregunta ${qPos} · ${q.topic}</span>
+                        <button onclick="jumpToQuestion(${qPos - 1})" class="text-xs font-bold underline text-rose-900">Ir a P${qPos}</button>
+                      </div>
+                      <p class="text-slate-900 font-medium mt-1">${q.prompt}</p>
+                      <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">${detail}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INTERACCIONES Y CALIFICACIÓN
+    // =========================================================================
+    function pickVf(qId, val) {
+      const u = getActiveUser();
+      u.answers[u.level][qId] = val;
+      saveStore(store);
+      syncAll();
+    }
+
+    function pickMultiVf(qId, itemIdx, val) {
+      const u = getActiveUser();
+      if (!u.answers[u.level][qId]) u.answers[u.level][qId] = {};
+      u.answers[u.level][qId][itemIdx] = val;
+      saveStore(store);
+      syncAll();
+    }
+
+    function pickMcq(qId, oIdx) {
+      const u = getActiveUser();
+      u.answers[u.level][qId] = oIdx;
+      saveStore(store);
+      syncAll();
+    }
+
+    function setFillVal(qId, bIdx, val) {
+      const u = getActiveUser();
+      if (!u.answers[u.level][qId]) u.answers[u.level][qId] = {};
+      u.answers[u.level][qId][bIdx] = val;
+      saveStore(store);
+    }
+
+    function setTableVal(qId, rIdx, val) {
+      const u = getActiveUser();
+      if (!u.answers[u.level][qId]) u.answers[u.level][qId] = {};
+      u.answers[u.level][qId][rIdx] = val;
+      saveStore(store);
+    }
+
+    function setCalcVal(qId, fieldId, val) {
+      const u = getActiveUser();
+      if (!u.answers[u.level][qId]) u.answers[u.level][qId] = {};
+      u.answers[u.level][qId][fieldId] = val;
+      saveStore(store);
+    }
+
+    function toggleManualTheory(qId) {
+      const u = getActiveUser();
+      u.showTheoryManual[u.level][qId] = !u.showTheoryManual[u.level][qId];
+      saveStore(store);
+      syncAll();
+    }
+
+    function submitQuestion(qId) {
+      const u = getActiveUser();
+      const lvl = u.level;
+      const q = BANK[lvl].find(item => item.id === qId);
+      const uAns = u.answers[lvl][qId];
+      let isCorrect = false;
+      let okCount = 0;
+
+      if (q.type === 'vf') {
+        isCorrect = uAns === q.ans;
+      } else if (q.type === 'vf5' || q.type === 'vf10') {
+        const map = uAns || {};
+        okCount = q.items.reduce((acc, it, i) => acc + (map[i] === it.ans ? 1 : 0), 0);
+        isCorrect = okCount === q.items.length;
+      } else if (q.type === 'mcq') {
+        isCorrect = uAns === q.correct;
+      } else if (q.type === 'fill') {
+        const obj = uAns || {};
+        isCorrect = q.blanks.every((b, i) => checkBlank(obj[i] || '', b.ans));
+      } else if (q.type === 'table') {
+        const obj = uAns || {};
+        isCorrect = q.rows.every((r, i) => checkTableCell(obj[i] || '', r.ans));
+      } else if (q.type === 'calc') {
+        if (Array.isArray(q.options)) {
+          isCorrect = uAns === q.correct;
+        } else if (typeof q.check === 'function') {
+          isCorrect = Boolean(q.check(uAns || {}));
+        }
+      }
+
+      u.submitted[lvl][qId] = { isCorrect, okCount };
+      saveStore(store);
+      syncAll();
+    }
+
+    function retryQuestion(qId) {
+      const u = getActiveUser();
+      const lvl = u.level;
+      delete u.submitted[lvl][qId];
+      delete u.answers[lvl][qId];
+      saveStore(store);
+      syncAll();
+    }
+
+    function checkBlank(val, acceptedList) {
+      const n = norm(val);
+      if (!n) return false;
+      return acceptedList.some(a => n === norm(a));
+    }
+
+    function checkTableCell(val, acceptedList) {
+      const n = norm(val);
+      if (!n) return false;
+      return acceptedList.some(a => n.includes(norm(a)) || norm(a).includes(n));
+    }
+
+    function norm(s) {
+      return String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    window.addEventListener('DOMContentLoaded', syncAll);
+  </script>
+</body>
+</html>

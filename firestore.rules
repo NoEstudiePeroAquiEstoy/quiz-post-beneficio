@@ -7,15 +7,18 @@ service cloud.firestore {
         return request.auth != null
           && playerId == request.auth.uid
           && request.resource.data.keys().hasOnly([
-            "name", "bestScore", "periodId", "uid", "updatedAt",
+            "name", "cycleScore", "bestScore", "periodId", "uid", "updatedAt",
             "points", "correct", "wrong", "games"
           ])
           && request.resource.data.keys().hasAll([
-            "name", "bestScore", "periodId", "uid", "updatedAt"
+            "name", "cycleScore", "bestScore", "periodId", "uid", "updatedAt"
           ])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 2
           && request.resource.data.name.size() <= 24
+          && request.resource.data.cycleScore is int
+          && request.resource.data.cycleScore >= 0
+          && request.resource.data.cycleScore <= 200
           && request.resource.data.bestScore is int
           && request.resource.data.bestScore >= 0
           && request.resource.data.bestScore <= 200

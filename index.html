@@ -342,7 +342,7 @@ function saveScore(){
 }
 function renderBoard(){
  let list=readScores();
- $('leaderboard').innerHTML=list.length?`<table class="leader"><tr><th>Jugador</th><th>Mejor puntaje</th></tr>${list.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${x.score} pts</td></tr>`).join('')}</table>`:`<p class="note">${Array.isArray(window.firebaseScores)?'Todavía no hay resultados en este ciclo.':'Conectando con la tabla general...'}</p>`
+ $('leaderboard').innerHTML=list.length?`<table class="leader"><tr><th>Jugador</th><th>Ciclo actual</th><th>Mejor histórico</th></tr>${list.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${x.cycleScore || 0} pts</td><td>${x.bestScore || x.cycleScore || 0} pts</td></tr>`).join('')}</table>`:`<p class="note">${Array.isArray(window.firebaseScores)?'Todavía no hay resultados en este ciclo.':'Conectando con la tabla general...'}</p>`
 }
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function goHome(){show('home');renderBoard()}
@@ -495,15 +495,22 @@ renderLevels();renderBoard();
   function renderCycleScores(cycleId) {
     const grouped = new Map();
     allScores.forEach(row => {
-      if (row.periodId !== cycleId) return;
       const key = normalizeName(row.name);
       if (!key) return;
       const current = grouped.get(key);
-      if (!current || row.score > current.score) grouped.set(key, row);
+      const cycleScore = row.periodId === cycleId ? Number(row.cycleScore || row.score || 0) : 0;
+      const bestScore = Number(row.bestScore || row.score || 0);
+      const merged = {
+        name: current ? current.name : row.name,
+        cycleScore: Math.max(current?.cycleScore || 0, cycleScore),
+        bestScore: Math.max(current?.bestScore || 0, bestScore)
+      };
+      grouped.set(key, merged);
     });
 
     window.firebaseScores = [...grouped.values()]
-      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+      .filter(row => row.cycleScore > 0 || row.bestScore > 0)
+      .sort((a, b) => b.cycleScore - a.cycleScore || b.bestScore - a.bestScore || a.name.localeCompare(b.name));
     window.renderBoard();
   }
 
@@ -529,13 +536,15 @@ renderLevels();renderBoard();
     if (previous && previous.uid !== user.uid) {
       throw new Error("El registro de este jugador pertenece a otra sesión.");
     }
-    const previousBest = previous?.periodId === cycle.id
-      ? Number(previous.bestScore || 0)
+    const previousCycleBest = previous?.periodId === cycle.id
+      ? Number(previous.cycleScore || 0)
       : 0;
+    const previousAllTimeBest = Number(previous?.bestScore || previous?.points || 0);
 
     await setDoc(playerRef, {
       name: name.slice(0, 24),
-      bestScore: Math.max(previousBest, score),
+      cycleScore: Math.max(previousCycleBest, score),
+      bestScore: Math.max(previousAllTimeBest, score),
       periodId: cycle.id,
       uid: user.uid,
       updatedAt: serverTimestamp()
@@ -562,7 +571,9 @@ renderLevels();renderBoard();
         const data = docSnapshot.data();
         allScores.push({
           name: data.name || "Jugador",
-          score: Number(data.bestScore || 0),
+          score: Number(data.cycleScore || data.bestScore || data.points || 0),
+          cycleScore: Number(data.cycleScore || data.bestScore || data.points || 0),
+          bestScore: Number(data.bestScore || data.points || 0),
           periodId: data.periodId || ""
         });
       });

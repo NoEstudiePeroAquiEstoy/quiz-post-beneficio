@@ -910,8 +910,10 @@ renderLevels();renderBoard();
   window.retryFirebaseAuth().catch(error => {
     console.error("No se pudo iniciar la sesión anónima:", error);
     resolveAuthReady(null);
+    window.pendingCloudSaveError = error.message || "No se pudo iniciar la sesión anónima.";
+    window.pendingCloudSaveCode = error.code || "";
     setCloudStatus(`Error de acceso${error.code ? ` (${error.code})` : ""} · reintentar`);
-    statusElement.title = error.message || "Toca aquí para intentar de nuevo.";
+    statusElement.title = window.pendingCloudSaveError || "Toca aquí para intentar de nuevo.";
   });
 
   let stopScoresListener = null;

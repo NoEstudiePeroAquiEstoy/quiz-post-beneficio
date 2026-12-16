@@ -272,7 +272,7 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
     </div>
     <div class="panel">
       <h3>Reglas del desafío</h3>
-      <p class="note">Comienzas con 5 vidas. Respuesta correcta: +10 puntos. Respuesta incorrecta: pierdes 1 vida. Cada 10 respuestas correctas seguidas recuperas 1 vida, hasta un máximo de 5. Responde las 20 preguntas de la partida. Las preguntas se seleccionan aleatoriamente y no se repiten dentro de la misma partida.</p>
+      <p class="note">Comienzas con 5 vidas. Respuesta correcta: +10 puntos. Respuesta incorrecta: pierdes 1 vida. Cada 10 respuestas correctas seguidas recuperas 1 vida, hasta un máximo de 5. Completa las 20 preguntas de un nivel para pasar al siguiente, conservando tus puntos y vidas. La partida termina si pierdes todas las vidas o completas el nivel experto. Las preguntas se seleccionan aleatoriamente y no se repiten dentro de cada nivel.</p>
     </div>
   </section>
   <section id="game" class="hidden">
@@ -604,10 +604,38 @@ function submitAnswer(){
   :`${explanation} ${detail}`;
  $('feedback').innerHTML=`<b>${ok?'¡Correcto! +10 puntos.':'Error.'}</b><br>${streakMessage?`<p>${streakMessage}</p>`:''}${feedbackBody}`;
  $('submit').classList.add('hidden');$('next').classList.remove('hidden');
- $('next').textContent=(idx===19||lives===0)?'Ver resultado':'Siguiente pregunta';
+ $('next').textContent=lives===0||level===levelNames.length-1&&idx===19
+  ?'Ver resultado'
+  :idx===19?`Continuar a ${levelNames[level+1]}`:'Siguiente pregunta';
 }
-function nextQuestion(){if(!answered)return;if(lives===0||idx===19){finish();return}idx++;renderQuestion()}
-function finish(){show('result');$('progress').style.width='100%';$('resultTitle').textContent=lives===0?'Fin de la partida':'¡Desafío completado!';$('resultText').textContent=`${player}, respondiste ${idx+1} preguntas: ${correct} correctas y ${incorrect} incorrectas.`;$('finalScore').textContent=score;$('finalCorrect').textContent=correct;$('finalIncorrect').textContent=incorrect}
+function nextQuestion(){
+ if(!answered)return;
+ if(lives===0){finish();return}
+ if(idx===19){
+  if(level===levelNames.length-1){finish(true);return}
+  level++;
+  current=shuffle(BANKS[level]).slice(0,20);
+  idx=0;
+  renderQuestion();
+  saveScore();
+  return;
+ }
+ idx++;
+ renderQuestion();
+}
+function finish(completedAllLevels=false){
+ show('result');
+ $('progress').style.width='100%';
+ $('resultTitle').textContent=completedAllLevels?'¡Desafío completado!':'Fin de la partida';
+ const totalAnswered=correct+incorrect;
+ const outcome=completedAllLevels
+  ?'Completaste los cinco niveles'
+  :`Llegaste al nivel ${level+1}: ${levelNames[level]}`;
+ $('resultText').textContent=`${player}, ${outcome}. Respondiste ${totalAnswered} preguntas: ${correct} correctas y ${incorrect} incorrectas.`;
+ $('finalScore').textContent=score;
+ $('finalCorrect').textContent=correct;
+ $('finalIncorrect').textContent=incorrect;
+}
 function saveScore(){
  pendingCloudScore={name:player,score,correct,wrong:incorrect};
  pendingCloudScoreRevision++;

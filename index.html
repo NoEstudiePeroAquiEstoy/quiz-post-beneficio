@@ -272,7 +272,7 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
     </div>
     <div class="panel">
       <h3>Reglas del desafío</h3>
-      <p class="note">Comienzas con 5 vidas. Respuesta correcta: +10 puntos. Respuesta incorrecta: pierdes 1 vida. Responde las 20 preguntas de la partida. Las preguntas se seleccionan aleatoriamente y no se repiten dentro de la misma partida.</p>
+      <p class="note">Comienzas con 5 vidas. Respuesta correcta: +10 puntos. Respuesta incorrecta: pierdes 1 vida. Cada 10 respuestas correctas seguidas recuperas 1 vida, hasta un máximo de 5. Responde las 20 preguntas de la partida. Las preguntas se seleccionan aleatoriamente y no se repiten dentro de la misma partida.</p>
     </div>
   </section>
   <section id="game" class="hidden">
@@ -519,13 +519,13 @@ function expandQuizTerms(value,seen,excludedTerms=[]){
 }
 const levelNames=['Principiante','Básico','Intermedio','Avanzado','Experto'];
 const levelDesc=['Conceptos y definiciones fundamentales','Términos técnicos y completar conceptos','Relaciones de verdadero o falso','Casos aplicados y diagnóstico técnico','Análisis experto de afirmaciones complejas'];
-let current=[],idx=0,score=0,lives=5,correct=0,incorrect=0,answered=false,player='',level=0,selected=null,pendingCloudScore=null;
+let current=[],idx=0,score=0,lives=5,correct=0,incorrect=0,correctStreak=0,answered=false,player='',level=0,selected=null,pendingCloudScore=null;
 let pendingCloudScoreRevision=0,cloudScoreWrite=null,pendingCloudSaveError='';
 const $=id=>document.getElementById(id);
 function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 767px)').matches}
 function renderLevels(){ $('levels').innerHTML=levelNames.map((n,i)=>`<button class="level" onclick="startGame(${i})"><b>${i+1}. ${n}</b><span>${levelDesc[i]}</span></button>`).join(''); }
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
-function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,20);idx=0;score=0;lives=5;correct=0;incorrect=0;show('game');renderQuestion();saveScore()}
+function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,20);idx=0;score=0;lives=5;correct=0;incorrect=0;correctStreak=0;show('game');renderQuestion();saveScore()}
 function show(id){['home','game','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
 function renderQuestion(){
  answered=false;selected=null;
@@ -567,7 +567,7 @@ function choose(i){selected=i;document.querySelectorAll('.option').forEach(b=>b.
 function chooseTF(i,v){const q=current[idx];q.user=q.user||{};q.user[i]=v;$('v'+i).classList.toggle('active',v);$('f'+i).classList.toggle('active',!v)}
 function submitAnswer(){
  if(answered)return;
- const q=current[idx];let ok=false,detail='';
+ const q=current[idx];let ok=false,detail='',streakMessage='';
  if(q.type==='mc'||q.type==='case'){
   if(selected===null){alert('Selecciona una alternativa.');return}
   ok=selected===q.answer;
@@ -587,7 +587,14 @@ function submitAnswer(){
   detail='<ol>'+q.items.map((it,i)=>`<li><b>Afirmación ${i+1}: ${it.truth?'verdadera':'falsa'}.</b> ${escapeHTML(expandQuizTerms(it.why,q.displaySeen))}</li>`).join('')+'</ol>';
  }
  answered=true;const hint=$('questionHint');if(hint)hint.remove();
- if(ok){score+=10;correct++}else{incorrect++;lives=Math.max(0,lives-1)}
+ if(ok){
+  score+=10;correct++;correctStreak++;
+  if(correctStreak===10){
+   correctStreak=0;
+   if(lives<5){lives++;streakMessage='¡Racha de 10 respuestas correctas! Recuperas 1 vida.'}
+   else streakMessage='¡Racha de 10 respuestas correctas! Ya tienes el máximo de 5 vidas.';
+  }
+ }else{incorrect++;correctStreak=0;lives=Math.max(0,lives-1)}
  $('score').textContent=score;$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);
  saveScore();
  $('feedback').className='feedback '+(ok?'good':'bad');
@@ -595,7 +602,7 @@ function submitAnswer(){
  const feedbackBody=!ok&&(q.type==='mc'||q.type==='case'||q.type==='fill')
   ?`${detail} ${explanation}`
   :`${explanation} ${detail}`;
- $('feedback').innerHTML=`<b>${ok?'¡Correcto! +10 puntos.':'Error.'}</b><br>${feedbackBody}`;
+ $('feedback').innerHTML=`<b>${ok?'¡Correcto! +10 puntos.':'Error.'}</b><br>${streakMessage?`<p>${streakMessage}</p>`:''}${feedbackBody}`;
  $('submit').classList.add('hidden');$('next').classList.remove('hidden');
  $('next').textContent=(idx===19||lives===0)?'Ver resultado':'Siguiente pregunta';
 }

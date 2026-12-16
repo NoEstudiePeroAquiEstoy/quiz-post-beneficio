@@ -14,6 +14,7 @@ body{margin:0;background:radial-gradient(circle at 15% 0%,#183453 0,transparent 
 .top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{font-size:13px;letter-spacing:4px;color:var(--blue);font-weight:800}
 .tag{border:1px solid #38516d;border-radius:30px;padding:8px 13px;color:var(--muted);font-size:12px}
+button.tag{font:inherit;cursor:pointer}
 .hero{text-align:center;padding:48px 10px 30px}
 .hero h1{font-size:clamp(38px,7vw,68px);margin:8px 0;color:var(--gold);letter-spacing:2px;text-shadow:0 0 28px #f4c95d33}
 .hero p{max-width:680px;margin:0 auto;color:var(--muted);line-height:1.7}
@@ -249,7 +250,7 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
   <div class="top">
     <div class="brand">POST BENEFICIO</div>
     <div class="tag">DOMINIO DE LA CARNE Y SU CALIDAD</div>
-    <div class="tag" id="cloudStatus" aria-live="polite">Conectando...</div>
+    <button class="tag" id="cloudStatus" type="button" aria-live="polite" onclick="retryCloudSave()">Conectando...</button>
     <div class="tag" id="cycleTimer" aria-live="polite">Calculando ciclo...</div>
   </div>
   <section id="home">
@@ -265,8 +266,9 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
     <h2>Selecciona tu nivel</h2>
     <div class="grid" id="levels"></div>
     <div class="panel">
-      <h2>Mejor puntaje del ciclo</h2>
+      <h2>Puntajes de jugadores</h2>
       <div id="leaderboard"></div>
+      <p class="note">Cada equipo crea una sesión anónima: el puntaje se sincroniza, pero el nombre no recupera una partida iniciada en otro dispositivo.</p>
     </div>
     <div class="panel">
       <h3>Reglas del desafío</h3>
@@ -395,23 +397,36 @@ const COURSE_QUESTIONS=[
  ]
 ];
 COURSE_QUESTIONS.forEach((items,i)=>BANKS[i].push(...items));
+const CLEAR_EXPLANATIONS=[
+ {
+  matches:'¿Qué evento interrumpe el aporte sanguíneo de oxígeno tras el sacrificio?',
+  text:'Durante el sangrado se pierde la circulación que lleva oxígeno a los tejidos; cuando el bombeo cardíaco cesa, el músculo ya no recibe oxígeno por la sangre. Entonces deja de sostener el metabolismo aeróbico y utiliza el glucógeno mediante glucólisis anaerobia. Se acumula lactato y baja el pH (potencial de hidrógeno), iniciando cambios post mortem como el rigor.'
+ },
+ {
+  matches:'¿Cómo se describe la carne DFD?',
+  text:'El estrés prolongado antes del sacrificio puede agotar el glucógeno muscular. Con menos glucógeno se produce menos lactato después de la muerte y el pH final permanece alto. Ese pH cambia cómo las proteínas retienen agua y cómo la superficie refleja la luz, por eso la carne se ve oscura, firme y seca. La sigla DFD nombra este patrón.'
+ }
+];
+BANKS.flat().forEach(question=>{
+ const improved=CLEAR_EXPLANATIONS.find(item=>question.prompt.includes(item.matches));
+ if(improved)question.explanation=improved.text;
+});
 const ACRONYM_MEANINGS={
- ATP:'adenosín trifosfato',ADP:'adenosín difosfato',CRA:'capacidad de retención de agua',
- PSE:'del inglés pale, soft, exudative: pálida, blanda y exudativa',DFD:'del inglés dark, firm, dry: oscura, firme y seca',
- MAP:'envasado en atmósfera modificada, del inglés modified atmosphere packaging',CIELab:'sistema de color de la Comisión Internacional de Iluminación',
- 'E.E.':'estimulación eléctrica',aw:'actividad de agua','pH':'potencial de hidrógeno',
- ETA:'enfermedad transmitida por alimentos',ETAs:'enfermedades transmitidas por alimentos',
- SENASA:'Servicio Nacional de Sanidad Agraria',PCC:'punto crítico de control',
- BPM:'buenas prácticas de manufactura',HACCP:'análisis de peligros y puntos críticos de control',
- SSOP:'procedimiento operativo estandarizado de saneamiento, llamado POES en español',
- SSOPs:'procedimientos operativos estandarizados de saneamiento, llamados POES en español',
- POES:'procedimientos operativos estandarizados de saneamiento',OMS:'Organización Mundial de la Salud',
- FAO:'Organización de las Naciones Unidas para la Alimentación y la Agricultura',
- UHT:'tratamiento a temperatura ultra alta',CIE:'Comisión Internacional de Iluminación',
- WB:'fuerza de corte Warner-Bratzler',UFC:'unidades formadoras de colonias',
- HR:'humedad relativa',NaCl:'cloruro de sodio',HPA:'eje hipotálamo-hipófisis-adrenal'
+ ATP:'adenosine triphosphate',ADP:'adenosine diphosphate',CRA:'water-holding capacity',
+ PSE:'pale, soft, exudative',DFD:'dark, firm, dry',
+ MAP:'modified atmosphere packaging',CIELab:'International Commission on Illumination color space',
+ 'E.E.':'electrical stimulation',aw:'water activity','pH':'potencial de hidrógeno',
+ ETA:'foodborne illness',ETAs:'foodborne illnesses',
+ SENASA:'National Agrarian Health Service of Peru',PCC:'critical control point',
+ BPM:'good manufacturing practices',HACCP:'hazard analysis and critical control points',
+ SSOP:'sanitation standard operating procedure',SSOPs:'sanitation standard operating procedures',
+ POES:'sanitation standard operating procedures',OMS:'World Health Organization',
+ FAO:'Food and Agriculture Organization of the United Nations',
+ UHT:'ultra-high-temperature processing',CIE:'International Commission on Illumination',
+ WB:'Warner-Bratzler shear force',UFC:'colony-forming units',
+ HR:'relative humidity',HPA:'hypothalamic-pituitary-adrenal axis'
 };
-const ACRONYM_PATTERN=new RegExp('(^|[^A-Za-z0-9])('+Object.keys(ACRONYM_MEANINGS).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?=$|[^A-Za-z0-9])','g');
+const ACRONYM_PATTERN=new RegExp('(^|[^A-Za-z0-9])('+Object.keys(ACRONYM_MEANINGS).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?=$|[^A-Za-z0-9])','gi');
 function normalizeQuizText(value){return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function answerRevealingTerms(q){
  if(!Array.isArray(q.options)||typeof q.answer!=='number')return[];
@@ -422,23 +437,28 @@ function answerRevealingTerms(q){
   const displayedMeaning=meaning.includes(':')?meaning.slice(meaning.lastIndexOf(':')+1):meaning;
   const meaningWords=normalizeQuizText(displayedMeaning).split(' ').filter(Boolean);
   return meaningWords.length>1&&meaningWords.every(word=>answerWords.has(word));
- }).map(([term])=>term.toLowerCase());
+ }).map(([term])=>term.toLowerCase()).concat(['pse','dfd']);
 }
 function expandQuizTerms(value,seen,excludedTerms=[]){
- const text=String(value);
  const excluded=new Set(excludedTerms);
+ let text=String(value);
+ if(excluded.has('pse'))text=text.replace(/\bPSE\s*\([^)]*\)/gi,'PSE');
+ else text=text.replace(/\bPSE\s*\([^)]*\)/gi,'PSE (pale, soft, exudative)');
+ if(excluded.has('dfd'))text=text.replace(/\bDFD\s*\([^)]*\)/gi,'DFD');
+ else text=text.replace(/\bDFD\s*\([^)]*\)/gi,'DFD (dark, firm, dry)');
  return text.replace(ACRONYM_PATTERN,(match,prefix,term,offset,source)=>{
   const key=term.toLowerCase();
+  const canonical=Object.keys(ACRONYM_MEANINGS).find(k=>k.toLowerCase()===key)||term;
   if(excluded.has(key)||seen.has(key))return match;
   seen.add(key);
   if(/^\s*\(/.test(source.slice(offset+match.length)))return match;
-  const meaning=ACRONYM_MEANINGS[term]||ACRONYM_MEANINGS[Object.keys(ACRONYM_MEANINGS).find(k=>k.toLowerCase()===key)];
-  return `${prefix}${term} (${meaning})`;
+  return `${prefix}${canonical} (${ACRONYM_MEANINGS[canonical]})`;
  });
 }
 const levelNames=['Principiante','Básico','Intermedio','Avanzado','Experto'];
 const levelDesc=['Conceptos y definiciones fundamentales','Términos técnicos y completar conceptos','Relaciones de verdadero o falso','Casos aplicados y diagnóstico técnico','Análisis experto de afirmaciones complejas'];
 let current=[],idx=0,score=0,lives=5,correct=0,incorrect=0,answered=false,player='',level=0,selected=null,pendingCloudScore=null;
+let pendingCloudScoreRevision=0,cloudScoreWrite=null,pendingCloudSaveError='';
 const $=id=>document.getElementById(id);
 function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 767px)').matches}
 function renderLevels(){ $('levels').innerHTML=levelNames.map((n,i)=>`<button class="level" onclick="startGame(${i})"><b>${i+1}. ${n}</b><span>${levelDesc[i]}</span></button>`).join(''); }
@@ -480,37 +500,35 @@ function choose(i){selected=i;document.querySelectorAll('.option').forEach(b=>b.
 function chooseTF(i,v){const q=current[idx];q.user=q.user||{};q.user[i]=v;$('v'+i).classList.toggle('active',v);$('f'+i).classList.toggle('active',!v)}
 function submitAnswer(){
  if(answered)return;
- const q=current[idx];let ok=false,detail='',explanationInDetail=false;
+ const q=current[idx];let ok=false,detail='';
  if(q.type==='mc'||q.type==='case'){
   if(selected===null){alert('Selecciona una alternativa.');return}
   ok=selected===q.answer;
   document.querySelectorAll('.option').forEach((b,i)=>{b.disabled=true;if(i===q.answer)b.classList.add('correct');else if(i===selected)b.classList.add('wrong')});
-  const chosen=escapeHTML(expandQuizTerms(q.options[selected],q.displaySeen));
   const correctOption=escapeHTML(expandQuizTerms(q.options[q.answer],q.displaySeen));
-  const optionReason=q.optionWhy&&q.optionWhy[selected]?expandQuizTerms(q.optionWhy[selected],q.displaySeen):null;
-  if(ok)detail=`<p>Elegiste <b>${chosen}</b>: es la alternativa que responde al enunciado.</p>`;
-  else if(optionReason)detail=`<p>Elegiste <b>${chosen}</b>, pero no es correcta porque ${escapeHTML(optionReason.charAt(0).toLowerCase()+optionReason.slice(1))} La respuesta correcta es <b>${correctOption}</b>.</p>`;
-  else{explanationInDetail=true;detail=`<p>Elegiste <b>${chosen}</b>, pero esa alternativa no corresponde al concepto que pide el enunciado. La respuesta correcta es <b>${correctOption}</b>, porque ${expandQuizTerms(q.explanation||'el enunciado pide otro concepto',q.displaySeen)}</p>`;}
+  if(!ok)detail=`<p>La respuesta correcta es <b>${correctOption}</b>.</p>`;
  }else if(q.type==='fill'){
   const raw=$('fillAnswer').value.trim();const val=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
   if(!val){alert('Escribe tu respuesta.');return}
   const ans=q.answer.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
   ok=val===ans;$('fillAnswer').disabled=true;
-  detail=ok
-   ?`<p>Identificaste <b>${escapeHTML(expandQuizTerms(q.answer,q.displaySeen))}</b>, el término que completa el concepto.</p>`
-   :`<p>Tu respuesta fue <b>${escapeHTML(raw)}</b>. La respuesta esperada es <b>${escapeHTML(expandQuizTerms(q.answer,q.displaySeen))}</b>; revisa la explicación para entender por qué.</p>`;
+  if(!ok)detail=`<p>La respuesta correcta es <b>${escapeHTML(expandQuizTerms(q.answer,q.displaySeen))}</b>.</p>`;
  }else{
   const user=q.user||{};
   if(Object.keys(user).length!==q.items.length){alert('Marca V o F en todas las afirmaciones.');return}
   ok=q.items.every((it,i)=>user[i]===it.truth);
-  detail='<ol>'+q.items.map((it,i)=>{const userTruth=user[i];return `<li><b>Tu respuesta: ${userTruth?'Verdadero':'Falso'}; correcta: ${it.truth?'Verdadero':'Falso'}.</b> ${escapeHTML(expandQuizTerms(it.why,q.displaySeen))}</li>`}).join('')+'</ol>';
+  detail='<ol>'+q.items.map((it,i)=>`<li><b>Afirmación ${i+1}: ${it.truth?'verdadera':'falsa'}.</b> ${escapeHTML(expandQuizTerms(it.why,q.displaySeen))}</li>`).join('')+'</ol>';
  }
  answered=true;const hint=$('questionHint');if(hint)hint.remove();
  if(ok){score+=10;correct++}else{incorrect++;lives=Math.max(0,lives-1)}
  $('score').textContent=score;$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);
  saveScore();
  $('feedback').className='feedback '+(ok?'good':'bad');
- $('feedback').innerHTML=`<b>${ok?'¡Correcto! +10 puntos':'Respuesta incorrecta'}</b><br>${explanationInDetail?'':expandQuizTerms(q.explanation||'',q.displaySeen)} ${detail}`;
+ const explanation=expandQuizTerms(q.explanation||'',q.displaySeen);
+ const feedbackBody=!ok&&(q.type==='mc'||q.type==='case'||q.type==='fill')
+  ?`${detail} ${explanation}`
+  :`${explanation} ${detail}`;
+ $('feedback').innerHTML=`<b>${ok?'¡Correcto! +10 puntos.':'Error.'}</b><br>${feedbackBody}`;
  $('submit').classList.add('hidden');$('next').classList.remove('hidden');
  $('next').textContent=(idx===19||lives===0)?'Ver resultado':'Siguiente pregunta';
 }
@@ -518,22 +536,54 @@ function nextQuestion(){if(!answered)return;if(lives===0||idx===19){finish();ret
 function finish(){show('result');$('progress').style.width='100%';$('resultTitle').textContent=lives===0?'Fin de la partida':'¡Desafío completado!';$('resultText').textContent=`${player}, respondiste ${idx+1} preguntas: ${correct} correctas y ${incorrect} incorrectas.`;$('finalScore').textContent=score;$('finalCorrect').textContent=correct;$('finalIncorrect').textContent=incorrect}
 function saveScore(){
  pendingCloudScore={name:player,score,correct,wrong:incorrect};
+ pendingCloudScoreRevision++;
+ pendingCloudSaveError='';
+ window.pendingCloudSaveError='';
  syncPendingCloudScore();
 }
 function syncPendingCloudScore(){
- if(!pendingCloudScore||typeof window.saveScoreToCloud!=='function')return;
- const payload=pendingCloudScore;
- pendingCloudScore=null;
- window.saveScoreToCloud(payload).catch(error=>{
-  console.error('No se pudo sincronizar el avance:',error);
-  $('cloudStatus').textContent='No se pudo guardar el avance';
-  $('cloudStatus').title=error.message||'Comprueba tu conexión e inténtalo de nuevo.';
- });
+ if(!pendingCloudScore||typeof window.saveScoreToCloud!=='function'||cloudScoreWrite)return;
+ const payload={...pendingCloudScore},revision=pendingCloudScoreRevision;
+ cloudScoreWrite=window.saveScoreToCloud(payload)
+  .then(()=>{
+   if(revision===pendingCloudScoreRevision){
+    pendingCloudScore=null;
+    pendingCloudSaveError='';
+    window.pendingCloudSaveError='';
+    $('cloudStatus').textContent='En línea · Tiempo real';
+    $('cloudStatus').title='';
+   }
+  })
+  .catch(error=>{
+   console.error('No se pudo guardar el puntaje:',error);
+   pendingCloudSaveError=error.message||'Comprueba tu conexión e inténtalo de nuevo.';
+   window.pendingCloudSaveError=pendingCloudSaveError;
+   $('cloudStatus').textContent=`Error al guardar${error.code?` (${error.code})`:''} · reintentar`;
+   $('cloudStatus').title=pendingCloudSaveError;
+  })
+  .finally(()=>{
+   cloudScoreWrite=null;
+   if(pendingCloudScore&&revision!==pendingCloudScoreRevision)syncPendingCloudScore();
+  });
+}
+function retryCloudSave(){
+ $('cloudStatus').textContent='Reintentando guardado...';
+ Promise.resolve(window.retryFirebaseAuth?.())
+  .then(syncPendingCloudScore)
+  .catch(error=>{
+   pendingCloudSaveError=error.message||'No se pudo iniciar la sesión anónima.';
+   window.pendingCloudSaveError=pendingCloudSaveError;
+   $('cloudStatus').textContent=`Error de acceso${error.code?` (${error.code})`:''} · reintentar`;
+   $('cloudStatus').title=pendingCloudSaveError;
+  });
 }
 window.flushPendingCloudScore=syncPendingCloudScore;
+window.hasPendingCloudScore=()=>Boolean(pendingCloudScore);
+window.pendingCloudSaveError='';
+window.addEventListener('online',syncPendingCloudScore);
 function renderBoard(){
  let list=readScores();
- $('leaderboard').innerHTML=list.length?`<table class="leader"><tr><th>Jugador</th><th>Avance</th><th>Ciclo</th><th>Récord</th></tr>${list.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td title="${x.progress?`${x.progress.answered} respondidas: ${x.progress.correct} correctas y ${x.progress.wrong} incorrectas`:'Sin partida reciente'}">${x.progress?`${x.progress.answered}/20`:'—'}</td><td>${x.cycleScore || 0} pts</td><td>${x.bestScore || x.cycleScore || 0} pts</td></tr>`).join('')}</table>`:`<p class="note">${Array.isArray(window.firebaseScores)?'Todavía no hay resultados en este ciclo.':'Conectando con la tabla general...'}</p>`
+ $('leaderboard').innerHTML=list.length?`<table class="leader"><tr><th>Jugador</th><th>Puntaje</th></tr>${list.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${x.bestScore || x.cycleScore || 0} pts</td></tr>`).join('')}</table>`:`<p class="note">${Array.isArray(window.firebaseScores)?'Todavía no hay resultados.':'Conectando con la tabla general...'}</p>`
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function goHome(){show('home');renderBoard()}
@@ -764,10 +814,17 @@ renderLevels();renderBoard();
   updateCycleTimer();
   window.setInterval(updateCycleTimer, 1000);
 
-  signInAnonymously(auth).catch(error => {
+  window.retryFirebaseAuth = async () => {
+    if (auth.currentUser) return auth.currentUser;
+    const credential = await signInAnonymously(auth);
+    resolveAuthReady(credential.user);
+    return credential.user;
+  };
+  window.retryFirebaseAuth().catch(error => {
     console.error("No se pudo iniciar la sesión anónima:", error);
     resolveAuthReady(null);
-    setCloudStatus("Sin conexión");
+    setCloudStatus(`Error de acceso${error.code ? ` (${error.code})` : ""} · reintentar`);
+    statusElement.title = error.message || "Toca aquí para intentar de nuevo.";
   });
 
   let stopScoresListener = null;
@@ -804,12 +861,16 @@ renderLevels();renderBoard();
       });
       updateCycleTimer();
       renderCycleScores(activeCycleId);
-      setCloudStatus("En línea · Tiempo real");
+      setCloudStatus(window.hasPendingCloudScore?.()
+        ? "Puntaje pendiente · toca para reintentar"
+        : "En línea · Tiempo real");
+      statusElement.title = window.pendingCloudSaveError || "";
     }, error => {
       console.error("No se pudo leer la tabla general:", error);
       window.firebaseScores = null;
       window.renderBoard();
       setCloudStatus("Sincronización limitada");
+      statusElement.title = error.message || "No se pudo leer la tabla de puntajes.";
     });
   }, error => {
     resolveAuthReady(null);

@@ -36,6 +36,7 @@ input[type=text]{width:100%;padding:14px 15px;border-radius:10px;border:1px soli
 .bar>div{height:100%;background:linear-gradient(90deg,var(--blue),var(--gold));width:0}
 .qtype{font-size:11px;letter-spacing:2px;color:var(--blue);font-weight:900}
 .question{font-size:clamp(19px,3vw,26px);line-height:1.45;margin:12px 0 22px}
+.hint-trigger{display:block;margin:-12px 0 14px;padding:8px 12px;font-size:12px}
 .options{display:grid;gap:10px}
 .option{width:100%;text-align:left;padding:14px 16px;border-radius:11px;border:1px solid #35516c;background:#0a1929;color:var(--text);cursor:pointer;font-size:15px}
 .option:hover{border-color:var(--blue)}
@@ -54,7 +55,6 @@ input[type=text]{width:100%;padding:14px 15px;border-radius:10px;border:1px soli
 .tfbuttons button{padding:8px 11px;border:1px solid #3b5875;border-radius:8px;background:#142941;color:white;cursor:pointer}
 .tfbuttons button.active{background:#6a5624;border-color:var(--gold)}
 .foot{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:20px}
-.foot-actions{display:flex;align-items:center;gap:8px}
 .leader{width:100%;border-collapse:collapse}
 .leader td,.leader th{padding:11px;border-bottom:1px solid #29415c;text-align:left}
 .leader th{color:var(--blue);font-size:12px}
@@ -199,6 +199,7 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
   .bar>div::after{display:none}
   .qtype{font-size:9.5px;letter-spacing:1.2px;animation:none}
   .question{font-size:14.5px;line-height:1.35;margin:6px 0 11px;animation:none}
+  .hint-trigger{margin:-4px 0 8px;padding:7px 10px;font-size:11px}
   .options{gap:6px}
   .option{
     padding:8px 10px;
@@ -280,17 +281,15 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
       <div class="stat">VIDAS <strong id="lives">❤️❤️❤️❤️❤️</strong></div>
     </div>
     <div class="bar"><div id="progress"></div></div>
-    <div class="panel">
+      <div class="panel">
       <div class="qtype" id="qtype"></div>
       <div class="question" id="prompt"></div>
+        <button class="btn secondary hint-trigger hidden" id="hintToggle" aria-expanded="false" aria-controls="questionHint" onclick="toggleHint()">Ver pista</button>
       <div id="answerArea"></div>
       <div id="feedback" class="hidden"></div>
       <div class="foot">
-        <div class="foot-actions">
           <button class="btn secondary" onclick="goHome()">Salir</button>
-          <button class="btn secondary hidden" id="hintToggle" aria-expanded="false" aria-controls="questionHint" onclick="toggleHint()">Mostrar pista</button>
-        </div>
-        <button class="btn" id="submit" onclick="submitAnswer();if(answered)$('hintToggle').classList.add('hidden')">Comprobar respuesta</button>
+        <button class="btn" id="submit" onclick="submitAnswer();if(answered){$('hintToggle').classList.add('hidden');$('hintToggle').textContent='Ver pista';$('hintToggle').setAttribute('aria-expanded','false')}">Comprobar respuesta</button>
         <button class="btn hidden" id="next" onclick="nextQuestion()">Siguiente</button>
       </div>
     </div>
@@ -413,11 +412,24 @@ const ACRONYM_MEANINGS={
  HR:'humedad relativa',NaCl:'cloruro de sodio',HPA:'eje hipotálamo-hipófisis-adrenal'
 };
 const ACRONYM_PATTERN=new RegExp('(^|[^A-Za-z0-9])('+Object.keys(ACRONYM_MEANINGS).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?=$|[^A-Za-z0-9])','g');
-function expandQuizTerms(value,seen){
+function normalizeQuizText(value){return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function answerRevealingTerms(q){
+ if(!Array.isArray(q.options)||typeof q.answer!=='number')return[];
+ const promptTerms=new Set((q.prompt.match(/[A-Za-z][A-Za-z0-9]*/g)||[]).map(term=>term.toLowerCase()));
+ const answerWords=new Set(normalizeQuizText(q.options[q.answer]).split(' '));
+ return Object.entries(ACRONYM_MEANINGS).filter(([term,meaning])=>{
+  if(!promptTerms.has(term.toLowerCase()))return false;
+  const displayedMeaning=meaning.includes(':')?meaning.slice(meaning.lastIndexOf(':')+1):meaning;
+  const meaningWords=normalizeQuizText(displayedMeaning).split(' ').filter(Boolean);
+  return meaningWords.length>1&&meaningWords.every(word=>answerWords.has(word));
+ }).map(([term])=>term.toLowerCase());
+}
+function expandQuizTerms(value,seen,excludedTerms=[]){
  const text=String(value);
+ const excluded=new Set(excludedTerms);
  return text.replace(ACRONYM_PATTERN,(match,prefix,term,offset,source)=>{
   const key=term.toLowerCase();
-  if(seen.has(key))return match;
+  if(excluded.has(key)||seen.has(key))return match;
   seen.add(key);
   if(/^\s*\(/.test(source.slice(offset+match.length)))return match;
   const meaning=ACRONYM_MEANINGS[term]||ACRONYM_MEANINGS[Object.keys(ACRONYM_MEANINGS).find(k=>k.toLowerCase()===key)];
@@ -433,12 +445,37 @@ function renderLevels(){ $('levels').innerHTML=levelNames.map((n,i)=>`<button cl
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,20);idx=0;score=0;lives=5;correct=0;incorrect=0;show('game');renderQuestion()}
 function show(id){['home','game','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
-function renderQuestion(){answered=false;selected=null;const q=current[idx];q.displaySeen=new Set();if(q.items)q.user={};$('levelName').textContent=levelNames[level];$('progressText').textContent=`${idx+1}/20`;$('score').textContent=score;$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);$('progress').style.width=`${idx/20*100}%`;$('qtype').textContent=({mc:'SELECCIÓN MÚLTIPLE · 4 ALTERNATIVAS',fill:'COMPLETA CON UNA PALABRA O TÉRMINO',tf4:'VERDADERO O FALSO · 4 AFIRMACIONES',case:'CASO APLICADO · ANÁLISIS TÉCNICO',tf6:'EXPERTO · 6 AFIRMACIONES V/F'})[q.type];$('prompt').textContent=expandQuizTerms(q.prompt,q.displaySeen);$('feedback').className='hidden';$('feedback').innerHTML='';$('submit').classList.remove('hidden');$('submit').disabled=false;$('next').classList.add('hidden');let area=$('answerArea');
-if(q.type==='mc'||q.type==='case'){area.innerHTML='<div class="options">'+q.options.map((o,i)=>`<button class="option" data-i="${i}" onclick="choose(${i})">${String.fromCharCode(65+i)}. ${escapeHTML(expandQuizTerms(o,q.displaySeen))}</button>`).join('')+'</div>'}
-else if(q.type==='fill'){area.innerHTML='<input id="fillAnswer" type="text" autocomplete="off" placeholder="Escribe el término que falta">'}
-else{area.innerHTML=q.items.map((it,i)=>`<div class="tfrow"><p><b>${i+1}.</b> ${escapeHTML(expandQuizTerms(it.text,q.displaySeen))}</p><div class="tfbuttons"><button id="v${i}" onclick="chooseTF(${i},true)">V</button><button id="f${i}" onclick="chooseTF(${i},false)">F</button></div></div>`).join('')}
-const hintToggle=$('hintToggle');hintToggle.classList.toggle('hidden',level>=3);hintToggle.textContent='Mostrar pista';hintToggle.setAttribute('aria-expanded','false')}
-function toggleHint(){if(answered||level>=3)return;const q=current[idx],area=$('answerArea');let hint=$('questionHint');if(!hint){hint=document.createElement('div');hint.className='hint hidden';hint.id='questionHint';hint.setAttribute('role','note');const fallback={mc:'Identifica primero qué concepto pide el enunciado y descarta las opciones que describen otro proceso o atributo.',fill:'Busca el término técnico que nombra la función o relación descrita y comprueba que encaje en la frase.',tf4:'Evalúa cada afirmación por separado: si una parte contradice el concepto, toda la afirmación es falsa.'};hint.innerHTML=`<b>Pista:</b> ${escapeHTML(expandQuizTerms(q.tip||fallback[q.type]||'Relaciona las pistas del enunciado con el concepto central, sin confundir causas, efectos y atributos.',q.displaySeen))}`;area.insertBefore(hint,area.firstChild)}const isHidden=hint.classList.toggle('hidden');$('hintToggle').textContent=isHidden?'Mostrar pista':'Ocultar pista';$('hintToggle').setAttribute('aria-expanded',String(!isHidden))}
+function renderQuestion(){
+ answered=false;selected=null;
+ const q=current[idx];q.displaySeen=new Set();q.suppressedTerms=answerRevealingTerms(q);if(q.items)q.user={};
+ $('levelName').textContent=levelNames[level];$('progressText').textContent=`${idx+1}/20`;
+ $('score').textContent=score;$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);
+ $('progress').style.width=`${idx/20*100}%`;
+ $('qtype').textContent=({mc:'SELECCIÓN MÚLTIPLE · 4 ALTERNATIVAS',fill:'COMPLETA CON UNA PALABRA O TÉRMINO',tf4:'VERDADERO O FALSO · 4 AFIRMACIONES',case:'CASO APLICADO · ANÁLISIS TÉCNICO',tf6:'EXPERTO · 6 AFIRMACIONES V/F'})[q.type];
+ $('prompt').textContent=expandQuizTerms(q.prompt,q.displaySeen,q.suppressedTerms);
+ $('feedback').className='hidden';$('feedback').innerHTML='';
+ $('submit').classList.remove('hidden');$('submit').disabled=false;$('next').classList.add('hidden');
+ const area=$('answerArea');
+ if(q.type==='mc'||q.type==='case'){
+  area.innerHTML='<div class="options">'+q.options.map((o,i)=>`<button class="option" data-i="${i}" onclick="choose(${i})">${String.fromCharCode(65+i)}. ${escapeHTML(expandQuizTerms(o,q.displaySeen,q.suppressedTerms))}</button>`).join('')+'</div>';
+ }else if(q.type==='fill'){
+  area.innerHTML='<input id="fillAnswer" type="text" autocomplete="off" placeholder="Escribe el término que falta">';
+ }else{
+  area.innerHTML=q.items.map((it,i)=>`<div class="tfrow"><p><b>${i+1}.</b> ${escapeHTML(expandQuizTerms(it.text,q.displaySeen,q.suppressedTerms))}</p><div class="tfbuttons"><button id="v${i}" onclick="chooseTF(${i},true)">V</button><button id="f${i}" onclick="chooseTF(${i},false)">F</button></div></div>`).join('');
+ }
+ const hintToggle=$('hintToggle');hintToggle.classList.toggle('hidden',level>=3);hintToggle.textContent='Ver pista';hintToggle.setAttribute('aria-expanded','false');
+}
+function toggleHint(){
+ if(answered||level>=3)return;
+ const q=current[idx],area=$('answerArea');let hint=$('questionHint');
+ if(!hint){
+  hint=document.createElement('div');hint.className='hint hidden';hint.id='questionHint';hint.setAttribute('role','note');
+  const fallback=q.suppressedTerms.length?'Recuerda que describe tres atributos de la carne.':({mc:'Busca qué concepto responde al enunciado.',fill:'Piensa en el término técnico asociado al proceso.',tf4:'Evalúa cada afirmación por separado.'})[q.type]||'Relaciona las pistas con el concepto central.';
+  hint.innerHTML=`<b>Pista:</b> ${escapeHTML(expandQuizTerms(q.tip||fallback,q.displaySeen,q.suppressedTerms))}`;
+  area.insertBefore(hint,area.firstChild);
+ }
+ const isHidden=hint.classList.toggle('hidden');$('hintToggle').textContent=isHidden?'Ver pista':'Ocultar pista';$('hintToggle').setAttribute('aria-expanded',String(!isHidden));
+}
 function choose(i){selected=i;document.querySelectorAll('.option').forEach(b=>b.classList.toggle('selected',Number(b.dataset.i)===i))}
 function chooseTF(i,v){const q=current[idx];q.user=q.user||{};q.user[i]=v;$('v'+i).classList.toggle('active',v);$('f'+i).classList.toggle('active',!v)}
 function submitAnswer(){

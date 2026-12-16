@@ -427,6 +427,68 @@ const ACRONYM_MEANINGS={
  HR:'relative humidity',HPA:'hypothalamic-pituitary-adrenal axis'
 };
 const ACRONYM_PATTERN=new RegExp('(^|[^A-Za-z0-9])('+Object.keys(ACRONYM_MEANINGS).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?=$|[^A-Za-z0-9])','gi');
+const LEGACY_HINTS=[
+ 'Distingue lo que hace el músculo mientras está vivo de lo que ocurre después del sacrificio.',
+ 'Piensa en la definición sanitaria de lo que se destina al consumo, no en el tejido todavía vivo.',
+ 'Busca las proteínas que se deslizan entre sí para producir la contracción muscular.',
+ 'No busques las proteínas que generan fuerza: piensa en las que regulan cuándo interactúan los filamentos.',
+ 'Busca una proteína de soporte del tejido conectivo, no una que genere contracción.',
+ 'Relaciona la interrupción del flujo sanguíneo con el cese de llegada de oxígeno a los tejidos.',
+ 'Sin oxígeno, ¿qué ruta permite seguir usando la reserva de glucosa del músculo?',
+ 'Conecta el uso anaerobio del glucógeno con el producto ácido que se acumula.',
+ 'Ubica el valor del músculo vivo cerca de la neutralidad en la escala de pH.',
+ 'El pH final desciende respecto al músculo vivo; piensa en un valor moderadamente ácido, no extremo.',
+ 'En el punto isoeléctrico se compensan las cargas positivas y negativas de las proteínas.',
+ 'Cerca del punto isoeléctrico disminuye la repulsión entre proteínas y cambia cuánta agua retienen.',
+ 'Piensa en el líquido que la carne conserva dentro del tejido frente al que libera.',
+ 'Sin ATP, ¿qué ocurre con los puentes que unen los filamentos musculares?',
+ 'Es la etapa anterior al rigor: considera si aún queda energía y si el músculo conserva flexibilidad.',
+ 'Después del rigor, fíjate en los cambios enzimáticos que ocurren durante el almacenamiento refrigerado.',
+ 'Considera las familias de enzimas musculares que fragmentan proteínas durante la maduración.',
+ 'Piensa en el ion divalente que participa en la contracción y activa ciertas proteasas.',
+ 'Las calpaínas debilitan una estructura que ancla los sarcómeros y ayuda a mantenerlos alineados.',
+ '¿Qué atributo sensorial mejora cuando la proteólisis debilita las estructuras musculares?',
+ 'Relaciona el estrés agudo y la caída rápida del pH mientras la canal aún está caliente.',
+ 'El estrés prolongado puede agotar las reservas antes de la muerte y dejar un pH final alto.',
+ 'Evalúa juntos el color, la textura y la pérdida de jugo; no te guíes por un solo rasgo.',
+ 'Relaciona el pH final elevado con el aspecto y la firmeza observados en esta carne.',
+ 'El defecto con pH final alto queda por encima del intervalo normal de acidificación.',
+ 'En este defecto, el pH cae rápidamente mientras el músculo conserva mucho calor.',
+ 'Busca el pigmento que almacena oxígeno en el músculo y determina gran parte de su color.',
+ 'En la superficie oxigenada, identifica qué forma del pigmento se produce al unirse O2.',
+ 'Sin oxígeno unido, el hierro permanece reducido; relaciona ese estado con el tono púrpura.',
+ 'La oxidación del hierro del pigmento cambia su valencia y modifica el color hacia marrón.',
+ 'Pasar de Fe2+ a Fe3+ implica pérdida de electrones, no ganancia.',
+ 'Al retirar oxígeno con vacío cambian tanto la forma de la mioglobina como los microbios favorecidos.',
+ 'El aire se reemplaza por una mezcla de gases controlada; busca la sigla inglesa de ese sistema.',
+ 'El gas que se une al pigmento de la carne favorece el tono rojo brillante.',
+ 'Este gas puede disolverse en la humedad del alimento y frenar el crecimiento de varios microbios.',
+ 'No es un gas antimicrobiano: se usa como relleno para evitar que el envase colapse.',
+ 'Este gas puede fijarse al pigmento y por eso su uso en alimentos está regulado.',
+ 'Ordena el enfriamiento respecto a la instalación del rigor y a la energía muscular restante.',
+ 'Piensa qué estructura almacena calcio y regula su liberación durante la contracción.',
+ 'Si el músculo se congela antes del rigor, al descongelarse puede contraerse intensamente.',
+ 'Una contracción brusca y el daño celular afectan cuánto jugo conserva el tejido.',
+ 'La estimulación eléctrica acelera el metabolismo post mortem; considera qué ocurre con el ATP y el rigor.',
+ 'Antes del rigor, las proteínas conservan mayor funcionalidad para ligar agua y formar estructura.',
+ 'La sal ayuda a extraer proteínas miofibrilares; considera cuál se usa habitualmente en la formulación.',
+ 'La miosina extraída ayuda a formar una estructura que mantiene unida la pasta fina.',
+ 'Busca la amina que se forma cuando se descarboxila la histidina.',
+ 'Relaciona la descarboxilación de lisina con la amina biógena correspondiente.',
+ 'La ornitina puede convertirse por descarboxilación en una amina asociada al deterioro.',
+ 'El frío reduce la velocidad de crecimiento microbiano, pero no esteriliza la carne.',
+ 'Piensa en el orden desde el aturdimiento hasta la refrigeración, colocando inspección antes del frío.',
+ 'La revisión sanitaria de la canal ocurre después del faenado y antes de su clasificación final.',
+ 'Durante el recorte se retiran acumulaciones de sangre que perjudican la higiene y la presentación.',
+ 'Busca el músculo largo de la región dorsal asociado con el ojo de bife.',
+ 'Ubica el corte en la zona de las costillas y compáralo con el bife angosto para su uso culinario.',
+ 'Es un corte que suele aprovecharse molido o con cocción húmeda y prolongada.',
+ 'Localiza la grupa en la unión de la pelvis con las vértebras de la cola.',
+ 'El plano sigue la línea media del cuerpo y el eje de la columna vertebral.',
+ 'Medial indica dirección hacia el eje central; compáralo con lateral.',
+ 'Piensa en el cuarto trasero: ese conjunto incluye partes de la pierna y de la región de la cadera.',
+ 'Sigue los huesos de la extremidad posterior desde el tarso hacia la pelvis.'
+];
 function normalizeQuizText(value){return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function answerRevealingTerms(q){
  if(!Array.isArray(q.options)||typeof q.answer!=='number')return[];
@@ -485,13 +547,18 @@ function renderQuestion(){
  }
  const hintToggle=$('hintToggle');hintToggle.classList.toggle('hidden',level>=3);hintToggle.textContent='Ver pista';hintToggle.setAttribute('aria-expanded','false');
 }
+function getQuestionHint(q){
+ if(q.tip)return q.tip;
+ const topicNumber=Number((q.topic||'').match(/\d+/)?.[0]||0);
+ const hint=LEGACY_HINTS[topicNumber-1]||'Busca una relación de causa y efecto que te ayude a descartar conceptos parecidos.';
+ return q.type==='tf4'?`${hint} Valora cada afirmación por separado.`:hint;
+}
 function toggleHint(){
  if(answered||level>=3)return;
  const q=current[idx],area=$('answerArea');let hint=$('questionHint');
  if(!hint){
   hint=document.createElement('div');hint.className='hint hidden';hint.id='questionHint';hint.setAttribute('role','note');
-  const fallback=q.suppressedTerms.length?'Recuerda que describe tres atributos de la carne.':({mc:'Busca qué concepto responde al enunciado.',fill:'Piensa en el término técnico asociado al proceso.',tf4:'Evalúa cada afirmación por separado.'})[q.type]||'Relaciona las pistas con el concepto central.';
-  hint.innerHTML=`<b>Pista:</b> ${escapeHTML(expandQuizTerms(q.tip||fallback,q.displaySeen,q.suppressedTerms))}`;
+  hint.innerHTML=`<b>Pista:</b> ${escapeHTML(expandQuizTerms(getQuestionHint(q),q.displaySeen,q.suppressedTerms))}`;
   area.insertBefore(hint,area.firstChild);
  }
  const isHidden=hint.classList.toggle('hidden');$('hintToggle').textContent=isHidden?'Ver pista':'Ocultar pista';$('hintToggle').setAttribute('aria-expanded',String(!isHidden));

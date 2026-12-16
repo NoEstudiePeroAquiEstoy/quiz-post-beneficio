@@ -606,6 +606,7 @@ function saveScore(){
  pendingCloudScoreRevision++;
  pendingCloudSaveError='';
  window.pendingCloudSaveError='';
+ window.pendingCloudSaveCode='';
  syncPendingCloudScore();
 }
 function syncPendingCloudScore(){
@@ -617,6 +618,7 @@ function syncPendingCloudScore(){
     pendingCloudScore=null;
     pendingCloudSaveError='';
     window.pendingCloudSaveError='';
+    window.pendingCloudSaveCode='';
     $('cloudStatus').textContent='En línea · Tiempo real';
     $('cloudStatus').title='';
    }
@@ -625,6 +627,7 @@ function syncPendingCloudScore(){
    console.error('No se pudo guardar el puntaje:',error);
    pendingCloudSaveError=error.message||'Comprueba tu conexión e inténtalo de nuevo.';
    window.pendingCloudSaveError=pendingCloudSaveError;
+   window.pendingCloudSaveCode=error.code||'';
    $('cloudStatus').textContent=`Error al guardar${error.code?` (${error.code})`:''} · reintentar`;
    $('cloudStatus').title=pendingCloudSaveError;
   })
@@ -640,6 +643,7 @@ function retryCloudSave(){
   .catch(error=>{
    pendingCloudSaveError=error.message||'No se pudo iniciar la sesión anónima.';
    window.pendingCloudSaveError=pendingCloudSaveError;
+   window.pendingCloudSaveCode=error.code||'';
    $('cloudStatus').textContent=`Error de acceso${error.code?` (${error.code})`:''} · reintentar`;
    $('cloudStatus').title=pendingCloudSaveError;
   });
@@ -647,6 +651,7 @@ function retryCloudSave(){
 window.flushPendingCloudScore=syncPendingCloudScore;
 window.hasPendingCloudScore=()=>Boolean(pendingCloudScore);
 window.pendingCloudSaveError='';
+window.pendingCloudSaveCode='';
 window.addEventListener('online',syncPendingCloudScore);
 function renderBoard(){
  let list=readScores();
@@ -706,6 +711,7 @@ renderLevels();renderBoard();
   import {
     getAuth,
     signInAnonymously,
+    signOut,
     onAuthStateChanged
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
   import {
@@ -882,7 +888,21 @@ renderLevels();renderBoard();
   window.setInterval(updateCycleTimer, 1000);
 
   window.retryFirebaseAuth = async () => {
-    if (auth.currentUser) return auth.currentUser;
+    if (auth.currentUser) {
+      try {
+        await auth.currentUser.getIdToken(true);
+        return auth.currentUser;
+      } catch (error) {
+        const recoverableAuthErrors = new Set([
+          "auth/user-not-found",
+          "auth/invalid-user-token",
+          "auth/user-token-expired",
+          "auth/user-disabled"
+        ]);
+        if (!recoverableAuthErrors.has(error.code)) throw error;
+        await signOut(auth);
+      }
+    }
     const credential = await signInAnonymously(auth);
     resolveAuthReady(credential.user);
     return credential.user;
@@ -928,8 +948,12 @@ renderLevels();renderBoard();
       });
       updateCycleTimer();
       renderCycleScores(activeCycleId);
-      setCloudStatus(window.hasPendingCloudScore?.()
-        ? "Puntaje pendiente · toca para reintentar"
+      const hasPendingScore = window.hasPendingCloudScore?.();
+      const saveErrorCode = window.pendingCloudSaveCode || "";
+      setCloudStatus(hasPendingScore
+        ? window.pendingCloudSaveError
+          ? `Error al guardar${saveErrorCode ? ` (${saveErrorCode})` : ""} · toca para reintentar`
+          : "Puntaje pendiente · toca para reintentar"
         : "En línea · Tiempo real");
       statusElement.title = window.pendingCloudSaveError || "";
     }, error => {

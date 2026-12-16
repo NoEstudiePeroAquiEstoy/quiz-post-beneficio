@@ -397,6 +397,29 @@ const COURSE_QUESTIONS=[
  ]
 ];
 COURSE_QUESTIONS.forEach((items,i)=>BANKS[i].push(...items));
+const MATURATION_QUESTION_REVISIONS=[
+ {
+  level:0,index:16,
+  prompt:'Durante la maduración post mortem refrigerada, ¿qué par de familias de proteasas endógenas se asocia con la degradación de proteínas musculares?',
+  explanation:'Las calpaínas y las catepsinas son sistemas proteolíticos endógenos vinculados con la maduración; las calpaínas dependientes de calcio tienen un papel principal en la proteólisis miofibrilar.'
+ },
+ {
+  level:1,index:16,
+  prompt:'Durante la maduración post mortem refrigerada, ¿qué familia de proteasas musculares dependiente de calcio degrada proteínas miofibrilares y contribuye al ablandamiento? Escribe su nombre en plural: ____.',
+  explanation:'Las calpaínas son proteasas musculares dependientes de calcio que degradan componentes miofibrilares y contribuyen al ablandamiento. Las catepsinas también se asocian con la maduración, pero no son la respuesta a esta pregunta, que especifica el sistema dependiente de calcio.',
+  tip:'Busca la familia de proteasas musculares activada por calcio; no las enzimas digestivas.'
+ },
+ {
+  level:3,index:16,
+  prompt:'Durante la maduración refrigerada posterior al rigor, se detecta degradación de proteínas miofibrilares y aumenta la terneza. ¿Qué familia de proteasas musculares dependiente de calcio explica principalmente estos cambios?',
+  options:['Calpaínas','Catepsinas','Amilasas','Pepsina y tripsina'],
+  answer:0,
+  explanation:'Las calpaínas dependientes de calcio participan de forma importante en la proteólisis miofibrilar post mortem y favorecen la terneza. Las catepsinas son otra familia endógena, pero no son el sistema dependiente de calcio al que se refiere el caso.'
+ }
+];
+MATURATION_QUESTION_REVISIONS.forEach(({level,index,...revision})=>{
+ Object.assign(BANKS[level][index],revision);
+});
 const CLEAR_EXPLANATIONS=[
  {
   matches:'¿Qué evento interrumpe el aporte sanguíneo de oxígeno tras el sacrificio?',

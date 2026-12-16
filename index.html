@@ -438,12 +438,12 @@ function expandQuizTerms(value,seen,excludedTerms=[]){
 }
 const levelNames=['Principiante','Básico','Intermedio','Avanzado','Experto'];
 const levelDesc=['Conceptos y definiciones fundamentales','Términos técnicos y completar conceptos','Relaciones de verdadero o falso','Casos aplicados y diagnóstico técnico','Análisis experto de afirmaciones complejas'];
-let current=[],idx=0,score=0,lives=5,correct=0,incorrect=0,answered=false,player='',level=0,selected=null;
+let current=[],idx=0,score=0,lives=5,correct=0,incorrect=0,answered=false,player='',level=0,selected=null,pendingCloudScore=null;
 const $=id=>document.getElementById(id);
 function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 767px)').matches}
 function renderLevels(){ $('levels').innerHTML=levelNames.map((n,i)=>`<button class="level" onclick="startGame(${i})"><b>${i+1}. ${n}</b><span>${levelDesc[i]}</span></button>`).join(''); }
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
-function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,20);idx=0;score=0;lives=5;correct=0;incorrect=0;show('game');renderQuestion()}
+function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,20);idx=0;score=0;lives=5;correct=0;incorrect=0;show('game');renderQuestion();saveScore()}
 function show(id){['home','game','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
 function renderQuestion(){
  answered=false;selected=null;
@@ -508,26 +508,32 @@ function submitAnswer(){
  answered=true;const hint=$('questionHint');if(hint)hint.remove();
  if(ok){score+=10;correct++}else{incorrect++;lives=Math.max(0,lives-1)}
  $('score').textContent=score;$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);
+ saveScore();
  $('feedback').className='feedback '+(ok?'good':'bad');
  $('feedback').innerHTML=`<b>${ok?'¡Correcto! +10 puntos':'Respuesta incorrecta'}</b><br>${explanationInDetail?'':expandQuizTerms(q.explanation||'',q.displaySeen)} ${detail}`;
  $('submit').classList.add('hidden');$('next').classList.remove('hidden');
  $('next').textContent=(idx===19||lives===0)?'Ver resultado':'Siguiente pregunta';
 }
 function nextQuestion(){if(!answered)return;if(lives===0||idx===19){finish();return}idx++;renderQuestion()}
-function finish(){show('result');$('progress').style.width='100%';$('resultTitle').textContent=lives===0?'Fin de la partida':'¡Desafío completado!';$('resultText').textContent=`${player}, respondiste ${idx+1} preguntas: ${correct} correctas y ${incorrect} incorrectas.`;$('finalScore').textContent=score;$('finalCorrect').textContent=correct;$('finalIncorrect').textContent=incorrect;saveScore()}
+function finish(){show('result');$('progress').style.width='100%';$('resultTitle').textContent=lives===0?'Fin de la partida':'¡Desafío completado!';$('resultText').textContent=`${player}, respondiste ${idx+1} preguntas: ${correct} correctas y ${incorrect} incorrectas.`;$('finalScore').textContent=score;$('finalCorrect').textContent=correct;$('finalIncorrect').textContent=incorrect}
 function saveScore(){
- if(typeof window.saveScoreToCloud!=='function'){
-  alert('La sincronización todavía no está lista. Intenta de nuevo en unos segundos.');
-  return;
- }
- window.saveScoreToCloud({name:player,score}).catch(error=>{
-  console.error('No se pudo sincronizar el puntaje:',error);
-  alert('No se pudo sincronizar el puntaje. Intenta de nuevo más tarde.');
+ pendingCloudScore={name:player,score,correct,wrong:incorrect};
+ syncPendingCloudScore();
+}
+function syncPendingCloudScore(){
+ if(!pendingCloudScore||typeof window.saveScoreToCloud!=='function')return;
+ const payload=pendingCloudScore;
+ pendingCloudScore=null;
+ window.saveScoreToCloud(payload).catch(error=>{
+  console.error('No se pudo sincronizar el avance:',error);
+  $('cloudStatus').textContent='No se pudo guardar el avance';
+  $('cloudStatus').title=error.message||'Comprueba tu conexión e inténtalo de nuevo.';
  });
 }
+window.flushPendingCloudScore=syncPendingCloudScore;
 function renderBoard(){
  let list=readScores();
- $('leaderboard').innerHTML=list.length?`<table class="leader"><tr><th>Jugador</th><th>Ciclo actual</th><th>Mejor histórico</th></tr>${list.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${x.cycleScore || 0} pts</td><td>${x.bestScore || x.cycleScore || 0} pts</td></tr>`).join('')}</table>`:`<p class="note">${Array.isArray(window.firebaseScores)?'Todavía no hay resultados en este ciclo.':'Conectando con la tabla general...'}</p>`
+ $('leaderboard').innerHTML=list.length?`<table class="leader"><tr><th>Jugador</th><th>Avance</th><th>Ciclo</th><th>Récord</th></tr>${list.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td title="${x.progress?`${x.progress.answered} respondidas: ${x.progress.correct} correctas y ${x.progress.wrong} incorrectas`:'Sin partida reciente'}">${x.progress?`${x.progress.answered}/20`:'—'}</td><td>${x.cycleScore || 0} pts</td><td>${x.bestScore || x.cycleScore || 0} pts</td></tr>`).join('')}</table>`:`<p class="note">${Array.isArray(window.firebaseScores)?'Todavía no hay resultados en este ciclo.':'Conectando con la tabla general...'}</p>`
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function goHome(){show('home');renderBoard()}
@@ -685,16 +691,19 @@ renderLevels();renderBoard();
       const current = grouped.get(key);
       const cycleScore = row.periodId === cycleId ? Number(row.cycleScore || row.score || 0) : 0;
       const bestScore = Number(row.bestScore || row.score || 0);
+      const progressIsCurrent = row.progress
+        && (!current?.progress || row.progress.updatedAt >= current.progress.updatedAt);
       const merged = {
         name: current ? current.name : row.name,
         cycleScore: Math.max(current?.cycleScore || 0, cycleScore),
-        bestScore: Math.max(current?.bestScore || 0, bestScore)
+        bestScore: Math.max(current?.bestScore || 0, bestScore),
+        progress: progressIsCurrent ? row.progress : current?.progress || null
       };
       grouped.set(key, merged);
     });
 
     window.firebaseScores = [...grouped.values()]
-      .filter(row => row.cycleScore > 0 || row.bestScore > 0)
+      .filter(row => row.cycleScore > 0 || row.bestScore > 0 || row.progress)
       .sort((a, b) => b.cycleScore - a.cycleScore || b.bestScore - a.bestScore || a.name.localeCompare(b.name));
     window.renderBoard();
   }
@@ -710,15 +719,22 @@ renderLevels();renderBoard();
     }
   }
 
-  window.saveScoreToCloud = async ({ name, score }) => {
+  let resolveAuthReady;
+  const authReady = new Promise(resolve => {
+    resolveAuthReady = resolve;
+  });
+  let scoreWriteQueue = Promise.resolve();
+
+  async function persistScore({ name, score, correct, wrong }) {
     const user = auth.currentUser;
-    if (!user) throw new Error("La sesión anónima todavía no está lista.");
+    const authenticatedUser = user || await authReady;
+    if (!authenticatedUser) throw new Error("No se pudo iniciar la sesión anónima.");
 
     const cycle = getCurrentCycle();
-    const playerRef = doc(scoresCollection, user.uid);
+    const playerRef = doc(scoresCollection, authenticatedUser.uid);
     const snapshot = await getDoc(playerRef);
     const previous = snapshot.exists() ? snapshot.data() : null;
-    if (previous && previous.uid !== user.uid) {
+    if (previous && previous.uid !== authenticatedUser.uid) {
       throw new Error("El registro de este jugador pertenece a otra sesión.");
     }
     const previousCycleBest = previous?.periodId === cycle.id
@@ -731,35 +747,59 @@ renderLevels();renderBoard();
       cycleScore: Math.max(previousCycleBest, score),
       bestScore: Math.max(previousAllTimeBest, score),
       periodId: cycle.id,
-      uid: user.uid,
+      uid: authenticatedUser.uid,
+      correct,
+      wrong,
       updatedAt: serverTimestamp()
     }, { merge: true });
+  }
+
+  window.saveScoreToCloud = payload => {
+    const write = scoreWriteQueue.then(() => persistScore(payload));
+    scoreWriteQueue = write.catch(() => {});
+    return write;
   };
+  window.flushPendingCloudScore?.();
 
   updateCycleTimer();
   window.setInterval(updateCycleTimer, 1000);
 
   signInAnonymously(auth).catch(error => {
     console.error("No se pudo iniciar la sesión anónima:", error);
+    resolveAuthReady(null);
     setCloudStatus("Sin conexión");
   });
 
+  let stopScoresListener = null;
   onAuthStateChanged(auth, user => {
     if (!user) {
       setCloudStatus("Conectando...");
       return;
     }
 
-    onSnapshot(scoresCollection, snapshot => {
+    resolveAuthReady(user);
+    window.flushPendingCloudScore?.();
+    stopScoresListener?.();
+    stopScoresListener = onSnapshot(scoresCollection, snapshot => {
       allScores = [];
       snapshot.forEach(docSnapshot => {
         const data = docSnapshot.data();
+        const hasProgress = typeof data.correct === "number" && typeof data.wrong === "number";
+        const updatedAt = data.updatedAt?.toMillis?.() || 0;
         allScores.push({
           name: data.name || "Jugador",
-          score: Number(data.cycleScore || data.bestScore || data.points || 0),
-          cycleScore: Number(data.cycleScore || data.bestScore || data.points || 0),
-          bestScore: Number(data.bestScore || data.points || 0),
-          periodId: data.periodId || ""
+          score: Number(data.cycleScore ?? data.score ?? data.bestScore ?? data.points ?? 0),
+          cycleScore: Number(data.cycleScore ?? data.score ?? 0),
+          bestScore: Number(data.bestScore ?? data.points ?? data.cycleScore ?? data.score ?? 0),
+          periodId: data.periodId || "",
+          progress: hasProgress
+            ? {
+                answered: data.correct + data.wrong,
+                correct: data.correct,
+                wrong: data.wrong,
+                updatedAt
+              }
+            : null
         });
       });
       updateCycleTimer();
@@ -771,6 +811,10 @@ renderLevels();renderBoard();
       window.renderBoard();
       setCloudStatus("Sincronización limitada");
     });
+  }, error => {
+    resolveAuthReady(null);
+    console.error("No se pudo comprobar la sesión:", error);
+    setCloudStatus("Sin conexión");
   });
 </script>
 </body>

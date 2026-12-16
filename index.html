@@ -251,7 +251,6 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
     <div class="brand">POST BENEFICIO</div>
     <div class="tag">DOMINIO DE LA CARNE Y SU CALIDAD</div>
     <button class="tag" id="cloudStatus" type="button" aria-live="polite" onclick="retryCloudSave()">Conectando...</button>
-    <div class="tag" id="cycleTimer" aria-live="polite">Calculando ciclo...</div>
   </div>
   <section id="home">
     <div class="hero">
@@ -733,7 +732,6 @@ renderLevels();renderBoard();
     appId: "1:260333670276:web:cb5400b23eb4553c4997d1"
   };
   const TIME_ZONE = "America/Lima";
-  const CYCLE_MS = 8 * 60 * 60 * 1000;
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
@@ -746,15 +744,12 @@ renderLevels();renderBoard();
     "post_beneficio_scores"
   );
   const statusElement = document.getElementById("cloudStatus");
-  const timerElement = document.getElementById("cycleTimer");
   const timeFormatter = new Intl.DateTimeFormat("en-US", {
     timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
     hourCycle: "h23"
   });
   let allScores = [];
@@ -776,26 +771,9 @@ renderLevels();renderBoard();
     const startDate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
     if (hour < 4) startDate.setUTCDate(startDate.getUTCDate() - 1);
 
-    const wallClockAsUtc = Date.UTC(
-      parts.year, parts.month - 1, parts.day, hour, parts.minute, parts.second
-    );
-    const timezoneOffset = wallClockAsUtc - (now.getTime() - now.getMilliseconds());
-    const startAt = Date.UTC(
-      startDate.getUTCFullYear(),
-      startDate.getUTCMonth(),
-      startDate.getUTCDate(),
-      startHour
-    ) - timezoneOffset;
     const pad = value => String(value).padStart(2, "0");
     const id = `${startDate.getUTCFullYear()}-${pad(startDate.getUTCMonth() + 1)}-${pad(startDate.getUTCDate())}T${pad(startHour)}:00`;
-    return { id, startAt, endAt: startAt + CYCLE_MS };
-  }
-
-  function formatDuration(milliseconds) {
-    const totalMinutes = Math.floor(Math.max(0, milliseconds) / 60000);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    return `${String(hours).padStart(2, "0")} h ${String(minutes).padStart(2, "0")} min`;
+    return { id };
   }
 
   function normalizeName(name) {
@@ -831,11 +809,8 @@ renderLevels();renderBoard();
     window.renderBoard();
   }
 
-  function updateCycleTimer() {
-    const now = Date.now();
-    const cycle = getCurrentCycle(new Date(now));
-    timerElement.textContent =
-      `${formatDuration(now - cycle.startAt)} transcurridas · ${formatDuration(cycle.endAt - now)} restantes (Perú)`;
+  function updateCycleScores() {
+    const cycle = getCurrentCycle();
     if (cycle.id !== activeCycleId) {
       activeCycleId = cycle.id;
       renderCycleScores(cycle.id);
@@ -884,8 +859,8 @@ renderLevels();renderBoard();
   };
   window.flushPendingCloudScore?.();
 
-  updateCycleTimer();
-  window.setInterval(updateCycleTimer, 1000);
+  updateCycleScores();
+  window.setInterval(updateCycleScores, 60000);
 
   window.retryFirebaseAuth = async () => {
     if (auth.currentUser) {
@@ -948,7 +923,7 @@ renderLevels();renderBoard();
             : null
         });
       });
-      updateCycleTimer();
+      updateCycleScores();
       renderCycleScores(activeCycleId);
       const hasPendingScore = window.hasPendingCloudScore?.();
       const saveErrorCode = window.pendingCloudSaveCode || "";

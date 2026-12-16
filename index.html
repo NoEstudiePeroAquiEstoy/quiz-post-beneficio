@@ -266,6 +266,11 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
     <h2>Selecciona tu nivel</h2>
     <div class="grid" id="levels"></div>
     <div class="panel">
+      <h2>Prueba de examen</h2>
+      <p class="note">Practica con 20 preguntas de temas distintos, integrando contenidos de los cinco niveles. Habrá respuestas abiertas, alternativas y una afirmación de verdadero o falso de nivel experto. No afecta tus vidas ni tu puntaje de partida.</p>
+      <button class="btn" type="button" onclick="openExam()">Entrar a la prueba</button>
+    </div>
+    <div class="panel">
       <h2>Puntajes de jugadores</h2>
       <div id="leaderboard"></div>
       <p class="note">Cada equipo crea una sesión anónima: el puntaje se sincroniza, pero el nombre no recupera una partida iniciada en otro dispositivo.</p>
@@ -309,6 +314,50 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
         <div class="stat">INCORRECTAS <strong id="finalIncorrect"></strong></div>
       </div>
       <button class="btn" onclick="goHome()">Volver a los niveles</button>
+    </div>
+  </section>
+  <section id="exam" class="hidden">
+    <div id="examIntro" class="panel">
+      <div class="eyebrow">SIMULACRO · 20 PREGUNTAS</div>
+      <h1>Prueba de examen</h1>
+      <p class="note">Responde 10 preguntas abiertas, 9 de alternativa y una afirmación de verdadero o falso de nivel experto, con temas integrados de los cinco niveles. Recibirás una explicación después de cada respuesta; el resultado es independiente del juego normal.</p>
+      <div class="foot">
+        <button class="btn secondary" type="button" onclick="goHome()">Volver</button>
+        <button class="btn" type="button" onclick="startExam()">Comenzar examen</button>
+      </div>
+    </div>
+    <div id="examRun" class="hidden">
+      <div class="stats">
+        <div class="stat">PRUEBA <strong>EXAMEN FINAL</strong></div>
+        <div class="stat">PREGUNTA <strong id="examProgressText"></strong></div>
+        <div class="stat">CORRECTAS <strong id="examCorrectCount">0</strong></div>
+      </div>
+      <div class="bar"><div id="examProgress"></div></div>
+      <div class="panel">
+        <div class="qtype" id="examQtype"></div>
+        <div class="question" id="examPrompt"></div>
+        <div id="examAnswerArea"></div>
+        <div id="examFeedback" class="hidden"></div>
+        <div class="foot">
+          <button class="btn secondary" type="button" onclick="goHome()">Salir</button>
+          <button class="btn" id="examSubmit" type="button" onclick="submitExamAnswer()">Comprobar respuesta</button>
+          <button class="btn hidden" id="examNext" type="button" onclick="nextExamQuestion()">Siguiente pregunta</button>
+        </div>
+      </div>
+    </div>
+    <div id="examResult" class="hidden">
+      <div class="hero">
+        <div class="eyebrow">RESULTADO DEL SIMULACRO</div>
+        <h1 id="examResultTitle">Prueba finalizada</h1>
+        <p id="examResultText"></p>
+      </div>
+      <div class="panel">
+        <div id="examReview"></div>
+        <div class="foot">
+          <button class="btn secondary" type="button" onclick="goHome()">Volver a los niveles</button>
+          <button class="btn" type="button" onclick="startExam()">Repetir simulacro</button>
+        </div>
+      </div>
     </div>
   </section>
   <footer class="note" style="text-align:center;margin-top:28px">POST BENEFICIO · Material de estudio: presentaciones de transformación y calidad cárnica, tecnología post-beneficio y cortes.</footer>
@@ -588,6 +637,28 @@ const ACRONYM_MEANINGS={
  HR:'relative humidity',HPA:'hypothalamic-pituitary-adrenal axis'
 };
 const ACRONYM_PATTERN=new RegExp('(^|[^A-Za-z0-9])('+Object.keys(ACRONYM_MEANINGS).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?=$|[^A-Za-z0-9])','gi');
+const EXAM_QUESTIONS=[
+ {type:'fill',examLevel:'Básico',examTopic:'metabolismo post mortem',prompt:'Después del sacrificio, la glucólisis anaerobia usa el glucógeno muscular y produce principalmente ____, que contribuye a la acidificación.',answer:'lactato',acceptedAnswers:['ácido láctico','acido lactico','lactic acid'],acceptedDisplay:'lactato (ácido láctico)',explanation:'Al faltar oxígeno, el músculo metaboliza glucógeno mediante glucólisis anaerobia; el lactato se acumula y el pH desciende.'},
+ {type:'fill',examLevel:'Básico',examTopic:'regulación de la contracción',prompt:'Durante la contracción, el Ca2+ se une a la subunidad ____ de la troponina y desplaza la tropomiosina.',answer:'troponina c',acceptedAnswers:['tnc','troponina C'],acceptedDisplay:'troponina C',explanation:'La unión de calcio a la troponina C cambia la posición del complejo regulador y deja expuestos sitios de unión de la actina.'},
+ {type:'fill',examLevel:'Básico',examTopic:'fibras musculares',prompt:'En comparación con las fibras tipo IIb, las fibras musculares tipo I suelen tener una densidad mitocondrial ____.',answer:'mayor',acceptedAnswers:['alta','más alta','superior','abundante'],acceptedDisplay:'mayor o más alta',explanation:'Las fibras tipo I son más oxidativas y suelen contener más mitocondrias que las fibras tipo IIb, de perfil más glucolítico.'},
+ {type:'fill',examLevel:'Básico',examTopic:'composición muscular',prompt:'En una composición aproximada de músculo esquelético, el agua representa cerca de ____% del peso.',answer:'75',answerRange:{min:72,max:78},acceptedDisplay:'aproximadamente 75% (se acepta 72–78%)',explanation:'El agua constituye la mayor proporción del músculo; el valor exacto varía con la especie, el corte y su contenido de grasa.'},
+ {type:'fill',examLevel:'Básico',examTopic:'retención de agua',prompt:'La propiedad que describe cuánto agua propia o añadida retiene la carne durante el procesamiento se abrevia ____ (sigla en español).',answer:'cra',acceptedAnswers:['capacidad de retención de agua','water holding capacity','whc'],acceptedDisplay:'CRA (capacidad de retención de agua)',explanation:'La capacidad de retención de agua influye en el rendimiento y la jugosidad, y puede verse afectada por el pH y el estado de las proteínas musculares.'},
+ {type:'fill',examLevel:'Básico',examTopic:'carga de proteínas',prompt:'El pH en el que una proteína tiene carga neta cercana a cero se denomina punto ____.',answer:'isoeléctrico',acceptedAnswers:['isoelectrico','punto isoeléctrico','punto isoelectrico'],acceptedDisplay:'isoeléctrico',explanation:'En el punto isoeléctrico las cargas positivas y negativas se equilibran; la interacción entre proteínas y la retención de agua pueden cambiar.'},
+ {type:'fill',examLevel:'Básico',examTopic:'proteólisis de maduración',prompt:'Las proteasas musculares dependientes de Ca2+ que participan en la proteólisis post mortem pertenecen a la familia de las ____.',answer:'calpaínas',acceptedAnswers:['calpainas','calpaína','calpaina'],acceptedDisplay:'calpaínas',explanation:'Las calpaínas participan en la degradación post mortem de proteínas estructurales y contribuyen a los cambios de textura durante la maduración.'},
+ {type:'fill',examLevel:'Intermedio',examTopic:'aminas biógenas',prompt:'La descarboxilación de histidina puede generar la amina biógena ____.',answer:'histamina',acceptedAnswers:['histamine'],acceptedDisplay:'histamina',explanation:'Algunos microorganismos pueden descarboxilar histidina y formar histamina; el control depende de higiene, temperatura y materia prima.'},
+ {type:'fill',examLevel:'Intermedio',examTopic:'aroma retronasal',prompt:'Durante la masticación, los compuestos volátiles llegan por vía retronasal al epitelio y estimulan los ____ olfativos.',answer:'receptores',acceptedAnswers:['receptores olfativos','receptores olfatorios'],acceptedDisplay:'receptores olfativos',explanation:'La vía retronasal lleva compuestos volátiles desde la boca hacia la cavidad nasal, donde contribuyen a la percepción del aroma y el sabor.'},
+ {type:'fill',examLevel:'Avanzado',examTopic:'protección de omega-3',prompt:'La técnica que protege gotas de aceite omega-3 dentro de materiales de pared para reducir su exposición al oxígeno se llama ____.',answer:'microencapsulación',acceptedAnswers:['microencapsulacion','encapsulación','encapsulacion'],acceptedDisplay:'microencapsulación',explanation:'La microencapsulación puede ayudar a proteger aceites poliinsaturados; su eficacia depende del material de pared y del proceso usado.'},
+ {type:'mc',examLevel:'Principiante',examTopic:'cortes culinarios',prompt:'En la tabla de cortes, ¿qué pieza se recomienda con frecuencia para cocinar a la parrilla o a la plancha?',options:['Bife ancho','Peceto','Garrón','Pecho'],answer:0,explanation:'El bife ancho es un corte adecuado para parrilla o plancha; el método final también depende del grosor y la preparación.'},
+ {type:'mc',examLevel:'Básico',examTopic:'clasificación de canales',prompt:'En una clasificación comercial de canales, ¿qué características se valoran habitualmente junto con el peso y la categoría del animal?',options:['Conformación y cobertura de grasa','Color de ojos y longitud de la cola','Cantidad de agua del envase','Temperatura de cocción del corte'],answer:0,explanation:'Los sistemas de clasificación pueden variar por país, pero suelen considerar rasgos de conformación y cobertura o distribución de grasa.'},
+ {type:'mc',examLevel:'Intermedio',examTopic:'medición CIELAB',prompt:'En el sistema CIELAB, ¿qué cambio de color describe principalmente el eje a*?',options:['De verde a rojo','De azul a amarillo','De claro a oscuro','De opaco a brillante'],answer:0,explanation:'En CIELAB, a* representa el eje verde–rojo; b* representa azul–amarillo y L* la luminosidad.'},
+ {type:'case',examLevel:'Avanzado',examTopic:'acortamiento por frío',prompt:'Una canal se enfría de forma muy intensa antes de que se establezca el rigor. ¿Qué alteración de textura puede presentarse?',options:['Acortamiento por frío','Carne DFD','Oxidación de la mioglobina','Desarrollo de aroma retronasal'],answer:0,explanation:'El enfriamiento severo antes del rigor puede causar contracción muscular y acortamiento por frío, que aumenta la dureza.'},
+ {type:'case',examLevel:'Avanzado',examTopic:'defectos PSE y DFD',prompt:'Una canal presenta pH final elevado y color oscuro después de que el animal sufrió estrés prolongado y agotó sus reservas de glucógeno. ¿Qué defecto es más compatible?',options:['Carne DFD','Carne PSE','Rigor de descongelación','Carne curada'],answer:0,explanation:'El agotamiento de glucógeno limita la acidificación post mortem y puede producir carne DFD (dark, firm, dry: oscura, firme y seca).'},
+ {type:'mc',examLevel:'Intermedio',examTopic:'gases de envasado MAP',prompt:'En un envase de atmósfera modificada, ¿qué función cumple principalmente el nitrógeno cuando se usa como gas de relleno?',options:['Ayuda a evitar el colapso del envase','Acidifica directamente el músculo','Destruye por sí solo todos los patógenos','Convierte la mioglobina en metamioglobina'],answer:0,explanation:'El nitrógeno es relativamente inerte y puede usarse como gas de relleno; el dióxido de carbono suele aportar parte del efecto inhibidor sobre microorganismos.'},
+ {type:'mc',examLevel:'Experto',examTopic:'altas presiones hidrostáticas',prompt:'¿Qué describe mejor el procesamiento por altas presiones hidrostáticas (HPP; high-pressure processing)?',options:['Un tratamiento no térmico que puede reducir microorganismos, según presión, tiempo y alimento','Una técnica que garantiza esterilización total de cualquier producto','Un método que solo elimina oxígeno del envase','Una forma de congelación rápida que destruye todas las esporas'],answer:0,explanation:'Las altas presiones pueden reducir ciertos microorganismos con cambios sensoriales limitados, pero no garantizan esterilidad en todos los alimentos ni condiciones.'},
+ {type:'mc',examLevel:'Intermedio',examTopic:'infección o intoxicación',prompt:'¿Cuál es la diferencia más precisa entre una infección alimentaria y una intoxicación alimentaria?',options:['La infección implica ingerir microorganismos viables; la intoxicación, ingerir toxinas ya formadas','La infección siempre aparece por toxinas y la intoxicación solo por virus','Son términos idénticos para cualquier enfermedad transmitida por alimentos','La intoxicación solo ocurre por alimentos refrigerados'],answer:0,explanation:'En una infección se ingieren microorganismos capaces de infectar o multiplicarse; en una intoxicación se consume una toxina que ya estaba presente en el alimento.'},
+ {type:'mc',examLevel:'Avanzado',examTopic:'jugosidad',prompt:'¿Qué atributo sensorial describe principalmente la sensación de humedad y liberación de jugos durante la masticación?',options:['Jugosidad','Terneza','Color','Olor'],answer:0,explanation:'La jugosidad se percibe por el agua y los jugos liberados durante la masticación; la terneza describe la facilidad con que se corta o mastica la carne.'},
+ {type:'tf4',examLevel:'Experto',examTopic:'inocuidad y apariencia',prompt:'Evalúa la afirmación y marca verdadero o falso.',items:[{text:'Una carne con color y olor normales puede descartarse como portadora de microorganismos patógenos.',truth:false,why:'El aspecto y el olor normales no demuestran inocuidad: algunos patógenos pueden estar presentes sin cambios sensoriales detectables.'}],explanation:'La evaluación sensorial no sustituye las prácticas de higiene, el control de temperatura ni los criterios microbiológicos.'}
+];
 const LEGACY_HINTS=[
  'Distingue lo que hace el músculo mientras está vivo de lo que ocurre después del sacrificio.',
  'Piensa en la definición sanitaria de lo que se destina al consumo, no en el tejido todavía vivo.',
@@ -682,12 +753,13 @@ const levelNames=['Principiante','Básico','Intermedio','Avanzado','Experto'];
 const levelDesc=['Conceptos y definiciones fundamentales','Preguntas de examen y respuestas abiertas','Afirmaciones para evaluar como V o F','Casos aplicados y diagnóstico técnico','Análisis experto de afirmaciones complejas'];
 let current=[],idx=0,score=0,lives=5,correct=0,incorrect=0,correctStreak=0,answered=false,player='',level=0,selected=null,pendingCloudScore=null;
 let pendingCloudScoreRevision=0,cloudScoreWrite=null,pendingCloudSaveError='';
+let examQuestions=[],examIndex=0,examCorrect=0,examAnswered=false,examSelected=null,examTFSelection=null,examReviewEntries=[];
 const $=id=>document.getElementById(id);
 function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 767px)').matches}
 function renderLevels(){ $('levels').innerHTML=levelNames.map((n,i)=>`<button class="level" onclick="startGame(${i})"><b>${i+1}. ${n}</b><span>${levelDesc[i]}</span></button>`).join(''); }
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,l===1?BANKS[l].length:20);idx=0;score=0;lives=5;correct=0;incorrect=0;correctStreak=0;show('game');renderQuestion();saveScore()}
-function show(id){['home','game','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function show(id){['home','game','result','exam'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
 function renderQuestion(){
  answered=false;selected=null;
  const q=current[idx];q.displaySeen=new Set();q.suppressedTerms=answerRevealingTerms(q);if(q.items)q.user={};
@@ -702,7 +774,7 @@ function renderQuestion(){
  if(q.type==='mc'||q.type==='case'){
   area.innerHTML='<div class="options">'+q.options.map((o,i)=>`<button class="option" data-i="${i}" onclick="choose(${i})">${String.fromCharCode(65+i)}. ${escapeHTML(expandQuizTerms(o,q.displaySeen,q.suppressedTerms))}</button>`).join('')+'</div>';
  }else if(q.type==='fill'){
-  area.innerHTML='<input id="fillAnswer" type="text" autocomplete="off" placeholder="Escribe el término que falta">';
+  area.innerHTML='<input id="fillAnswer" type="text" autocomplete="off" placeholder="Escribe tu respuesta">';
  }else{
   area.innerHTML=q.items.map((it,i)=>`<div class="tfrow"><p><b>${i+1}.</b> ${escapeHTML(expandQuizTerms(it.text,q.displaySeen,q.suppressedTerms))}</p><div class="tfbuttons"><button id="v${i}" onclick="chooseTF(${i},true)">V</button><button id="f${i}" onclick="chooseTF(${i},false)">F</button></div></div>`).join('');
  }
@@ -810,6 +882,114 @@ function finish(completedAllLevels=false){
  $('finalScore').textContent=score;
  $('finalCorrect').textContent=correct;
  $('finalIncorrect').textContent=incorrect;
+}
+function openExam(){
+ show('exam');
+ $('examIntro').classList.remove('hidden');
+ $('examRun').classList.add('hidden');
+ $('examResult').classList.add('hidden');
+}
+function startExam(){
+ examQuestions=[...EXAM_QUESTIONS];
+ examIndex=0;examCorrect=0;examAnswered=false;examSelected=null;examTFSelection=null;examReviewEntries=[];
+ show('exam');
+ $('examIntro').classList.add('hidden');
+ $('examResult').classList.add('hidden');
+ $('examRun').classList.remove('hidden');
+ renderExamQuestion();
+}
+function renderExamQuestion(){
+ examAnswered=false;examSelected=null;examTFSelection=null;
+ const q=examQuestions[examIndex];
+ q.displaySeen=new Set();q.suppressedTerms=answerRevealingTerms(q);
+ $('examProgressText').textContent=`${examIndex+1}/${examQuestions.length}`;
+ $('examCorrectCount').textContent=examCorrect;
+ $('examProgress').style.width=`${examIndex/examQuestions.length*100}%`;
+ $('examPrompt').textContent=expandQuizTerms(q.prompt,q.displaySeen,q.suppressedTerms);
+ $('examFeedback').className='hidden';$('examFeedback').innerHTML='';
+ $('examSubmit').classList.remove('hidden');$('examSubmit').disabled=false;
+ $('examNext').classList.add('hidden');
+ if(q.type==='fill'){
+  $('examQtype').textContent=`RESPUESTA ABIERTA · ${q.examLevel.toUpperCase()}`;
+  $('examAnswerArea').innerHTML='<input id="examFillAnswer" type="text" autocomplete="off" placeholder="Escribe tu respuesta">';
+ }else if(q.type==='mc'||q.type==='case'){
+  $('examQtype').textContent=`${q.type==='case'?'CASO APLICADO':'SELECCIÓN MÚLTIPLE'} · ${q.examLevel.toUpperCase()}`;
+  $('examAnswerArea').innerHTML='<div class="options">'+q.options.map((o,i)=>`<button class="option" data-i="${i}" onclick="chooseExam(${i})">${String.fromCharCode(65+i)}. ${escapeHTML(expandQuizTerms(o,q.displaySeen,q.suppressedTerms))}</button>`).join('')+'</div>';
+ }else{
+  $('examQtype').textContent=`VERDADERO O FALSO · NIVEL ${q.examLevel.toUpperCase()}`;
+  $('examAnswerArea').innerHTML=q.items.map((it,i)=>`<div class="tfrow"><p>${escapeHTML(expandQuizTerms(it.text,q.displaySeen,q.suppressedTerms))}</p><div class="tfbuttons"><button id="exam-v-${i}" onclick="chooseExamTF(${i},true)">V</button><button id="exam-f-${i}" onclick="chooseExamTF(${i},false)">F</button></div></div>`).join('');
+ }
+}
+function chooseExam(index){
+ examSelected=index;
+ document.querySelectorAll('#examAnswerArea .option').forEach(button=>button.classList.toggle('selected',Number(button.dataset.i)===index));
+}
+function chooseExamTF(index,value){
+ examTFSelection=value;
+ $('exam-v-'+index).classList.toggle('active',value);
+ $('exam-f-'+index).classList.toggle('active',!value);
+}
+function submitExamAnswer(){
+ if(examAnswered)return;
+ const q=examQuestions[examIndex];let ok=false,submitted='',expected='',detail='';
+ if(q.type==='fill'){
+  submitted=$('examFillAnswer').value.trim();
+  if(!normalizeQuizText(submitted)){alert('Escribe tu respuesta.');return}
+  ok=isAcceptedFillAnswer(q,submitted);
+  expected=acceptedFillDisplay(q);
+  $('examFillAnswer').disabled=true;
+  if(!ok)detail=`<p>Se acepta: <b>${escapeHTML(expandQuizTerms(expected,q.displaySeen))}</b>.</p>`;
+ }else if(q.type==='mc'||q.type==='case'){
+  if(examSelected===null){alert('Selecciona una alternativa.');return}
+  ok=examSelected===q.answer;
+  submitted=q.options[examSelected];
+  expected=q.options[q.answer];
+  document.querySelectorAll('#examAnswerArea .option').forEach((button,index)=>{
+   button.disabled=true;
+   if(index===q.answer)button.classList.add('correct');
+   else if(index===examSelected)button.classList.add('wrong');
+  });
+  if(!ok)detail=`<p>La respuesta correcta es <b>${escapeHTML(expandQuizTerms(expected,q.displaySeen))}</b>.</p>`;
+ }else{
+  if(examTFSelection===null){alert('Marca verdadero o falso.');return}
+  const item=q.items[0];
+  ok=examTFSelection===item.truth;
+  submitted=examTFSelection?'Verdadero':'Falso';
+  expected=item.truth?'Verdadero':'Falso';
+  detail=`<p>La afirmación es <b>${expected.toLowerCase()}</b>.</p>`;
+  q.items.forEach((currentItem,index)=>{
+   const trueButton=$('exam-v-'+index),falseButton=$('exam-f-'+index);
+   trueButton.disabled=true;falseButton.disabled=true;
+   (currentItem.truth?trueButton:falseButton).classList.add('correct');
+   if(examTFSelection!==currentItem.truth)(examTFSelection?trueButton:falseButton).classList.add('wrong');
+  });
+ }
+ examAnswered=true;
+ if(ok)examCorrect++;
+ else examReviewEntries.push({prompt:q.type==='tf4'?q.items[0].text:q.prompt,submitted,expected,explanation:q.explanation||q.items?.[0]?.why||''});
+ $('examCorrectCount').textContent=examCorrect;
+ $('examFeedback').className='feedback '+(ok?'good':'bad');
+ $('examFeedback').innerHTML=`<b>${ok?'¡Correcto!':'Revisa la respuesta.'}</b><br>${detail} ${escapeHTML(expandQuizTerms(q.explanation||q.items?.[0]?.why||'',q.displaySeen))}`;
+ $('examSubmit').classList.add('hidden');
+ $('examNext').classList.remove('hidden');
+ $('examNext').textContent=examIndex===examQuestions.length-1?'Ver resultado':'Siguiente pregunta';
+}
+function nextExamQuestion(){
+ if(!examAnswered)return;
+ if(examIndex===examQuestions.length-1){finishExam();return}
+ examIndex++;
+ renderExamQuestion();
+}
+function finishExam(){
+ $('examRun').classList.add('hidden');
+ $('examResult').classList.remove('hidden');
+ $('examProgress').style.width='100%';
+ const total=examQuestions.length,percentage=Math.round(examCorrect/total*100);
+ $('examResultTitle').textContent=examCorrect===total?'¡Excelente!':'Simulacro terminado';
+ $('examResultText').textContent=`Respondiste ${examCorrect} de ${total} preguntas correctamente (${percentage}%). El resultado no modifica tus puntos ni tus vidas del juego.`;
+ $('examReview').innerHTML=examReviewEntries.length
+  ?`<h2>Repasa estas respuestas</h2><ol>${examReviewEntries.map(entry=>`<li><b>${escapeHTML(entry.prompt)}</b><p>Tu respuesta: ${escapeHTML(entry.submitted||'—')}. Respuesta esperada: ${escapeHTML(expandQuizTerms(entry.expected,new Set()))}.</p><p>${escapeHTML(expandQuizTerms(entry.explanation,new Set()))}</p></li>`).join('')}</ol>`
+  :'<p>¡Todas correctas! No hay respuestas pendientes de repaso.</p>';
 }
 function saveScore(){
  pendingCloudScore={name:player,score,correct,wrong:incorrect};

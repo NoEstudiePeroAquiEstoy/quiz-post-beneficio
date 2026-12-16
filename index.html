@@ -272,7 +272,7 @@ input.shake{animation:shake .5s;border-color:var(--red)!important}
     </div>
     <div class="panel">
       <h3>Reglas del desafío</h3>
-      <p class="note">Comienzas con 5 vidas. Respuesta correcta: +10 puntos. Respuesta incorrecta: pierdes 1 vida. Cada 10 respuestas correctas seguidas recuperas 1 vida, hasta un máximo de 5. Completa las 20 preguntas de un nivel para pasar al siguiente, conservando tus puntos y vidas. La partida termina si pierdes todas las vidas o completas el nivel experto. Las preguntas se seleccionan aleatoriamente y no se repiten dentro de cada nivel.</p>
+      <p class="note">Comienzas con 5 vidas. Respuesta correcta: +10 puntos. Respuesta incorrecta: pierdes 1 vida. Cada 10 respuestas correctas seguidas recuperas 1 vida, hasta un máximo de 5. Completa las 31 preguntas del nivel Básico o las 20 de cada uno de los demás niveles para avanzar, conservando tus puntos y vidas. La partida termina si pierdes todas las vidas o completas el nivel experto. Las preguntas se seleccionan aleatoriamente y no se repiten dentro de cada nivel.</p>
     </div>
   </section>
   <section id="game" class="hidden">
@@ -397,28 +397,165 @@ const COURSE_QUESTIONS=[
  ]
 ];
 COURSE_QUESTIONS.forEach((items,i)=>BANKS[i].push(...items));
-const MATURATION_QUESTION_REVISIONS=[
- {
-  level:0,index:16,
-  prompt:'Durante la maduración post mortem refrigerada, ¿qué par de familias de proteasas endógenas se asocia con la degradación de proteínas musculares?',
-  explanation:'Las calpaínas y las catepsinas son sistemas proteolíticos endógenos vinculados con la maduración; las calpaínas dependientes de calcio tienen un papel principal en la proteólisis miofibrilar.'
- },
- {
-  level:1,index:16,
-  prompt:'Durante la maduración post mortem refrigerada, ¿qué familia de proteasas musculares dependiente de calcio degrada proteínas miofibrilares y contribuye al ablandamiento? Escribe su nombre en plural: ____.',
-  explanation:'Las calpaínas son proteasas musculares dependientes de calcio que degradan componentes miofibrilares y contribuyen al ablandamiento. Las catepsinas también se asocian con la maduración, pero no son la respuesta a esta pregunta, que especifica el sistema dependiente de calcio.',
-  tip:'Busca la familia de proteasas musculares activada por calcio; no las enzimas digestivas.'
- },
- {
-  level:3,index:16,
-  prompt:'Durante la maduración refrigerada posterior al rigor, se detecta degradación de proteínas miofibrilares y aumenta la terneza. ¿Qué familia de proteasas musculares dependiente de calcio explica principalmente estos cambios?',
-  options:['Calpaínas','Catepsinas','Amilasas','Pepsina y tripsina'],
-  answer:0,
-  explanation:'Las calpaínas dependientes de calcio participan de forma importante en la proteólisis miofibrilar post mortem y favorecen la terneza. Las catepsinas son otra familia endógena, pero no son el sistema dependiente de calcio al que se refiere el caso.'
- }
+const BASIC_EXAM_QUESTIONS=[
+ {type:'fill',prompt:'La degradación post mortem de proteínas musculares, en la que participan calpaínas activadas por calcio y que contribuye al ablandamiento, se denomina ____.',answer:'proteólisis',acceptedAnswers:['proteolisis','proteólisis post mortem','proteólisis postmortem','degradación proteica post mortem'],acceptedDisplay:'proteólisis post mortem',explanation:'La proteólisis post mortem rompe proteínas estructurales. Las calpaínas, activadas por calcio, participan en este proceso y contribuyen a la terneza.'},
+ {type:'fill',prompt:'La densidad mitocondrial es ____ en las fibras tipo I, ____ en las tipo IIa y ____ en las tipo IIb. Responde en ese orden con alta, intermedia o baja.',answer:'alta intermedia baja',acceptedAnswers:['abundante moderada escasa','mayor intermedia menor','alta media baja','muchas intermedia pocas'],acceptedDisplay:'alta en tipo I, intermedia en tipo IIa y baja en tipo IIb',explanation:'Las fibras tipo I son más oxidativas y tienen abundantes mitocondrias; las IIa son intermedias y las IIb son principalmente glucolíticas.'},
+ {type:'fill',prompt:'En la contracción, el calcio se une a la troponina C y expone los sitios de unión de la actina, permitiendo la unión ____ que genera tensión mecánica.',answer:'actina y miosina',acceptedAnswers:['actina-miosina','actomiosina','puentes cruzados entre actina y miosina','miosina a la actina','unión de miosina con actina'],acceptedDisplay:'unión actina-miosina (puentes cruzados)',explanation:'El calcio cambia la posición del complejo troponina-tropomiosina. La miosina se une a la actina y los ciclos de puentes cruzados generan fuerza.'},
+ {type:'fill',prompt:'Como composición aproximada de carne magra, escribe en este orden los porcentajes de agua, proteína, grasa y minerales: ____ / ____ / ____ / ____.',answer:'75 18 5 2',acceptedAnswers:['75%, 18%, 5%, 2%','75 18 5 2','75 agua 18 proteína 5 grasa 2 minerales'],acceptedDisplay:'aprox. 75% agua, 18% proteína, 5% grasa y 2% minerales; varía según corte y especie',explanation:'Son cifras orientativas del esquema de clase, no una composición fija: cambian con la especie, el corte y la cantidad de grasa.'},
+ {type:'fill',prompt:'El componente cuya cantidad influye en el rendimiento, la jugosidad y el peso de la canal es el ____.',answer:'agua',acceptedAnswers:['contenido de agua','humedad'],acceptedDisplay:'agua (contenido de humedad)',explanation:'El agua constituye la mayor fracción de la carne y afecta el peso y la jugosidad. La retención depende en gran medida de las proteínas y de la estructura muscular.'},
+ {type:'fill',prompt:'La propiedad que expresa cuánto líquido conserva la carne frente a fuerzas como presión, centrifugación o cocción se llama ____.',answer:'capacidad de retención de agua',acceptedAnswers:['cra','water holding capacity','water-holding capacity','whc','retención de agua'],acceptedDisplay:'capacidad de retención de agua (CRA; water-holding capacity)',explanation:'La capacidad de retención de agua describe la habilidad de la carne para conservar agua propia o añadida durante el procesamiento.'},
+ {type:'fill',prompt:'El valor de pH en el que las cargas positivas y negativas de una proteína se equilibran y su carga neta es cero corresponde a su punto ____.',answer:'isoeléctrico',acceptedAnswers:['punto isoeléctrico','pi','isoelectrico'],acceptedDisplay:'punto isoeléctrico (pI)',explanation:'En el punto isoeléctrico la carga neta es cercana a cero; esto modifica la interacción entre proteínas y su capacidad de retener agua.'},
+ {type:'fill',prompt:'El ion ____ activa las calpaínas que participan en la degradación de proteínas estructurales miofibrilares.',answer:'calcio',acceptedAnswers:['ca2+','ion calcio','calcium'],acceptedDisplay:'calcio (Ca2+)',explanation:'Las calpaínas son proteasas dependientes de calcio y contribuyen a la proteólisis post mortem.'},
+ {type:'fill',prompt:'El aminoácido con un grupo tiol que forma parte del glutatión y contribuye a la defensa antioxidante muscular es la ____.',answer:'cisteína',acceptedAnswers:['cisteina','cysteine'],acceptedDisplay:'cisteína (cysteine)',explanation:'El glutatión está formado por glutamato, cisteína y glicina. El grupo tiol de la cisteína participa en sus reacciones antioxidantes.'},
+ {type:'fill',prompt:'El metal que, junto con el hierro, puede catalizar la oxidación de lípidos y acelerar cambios de color durante la conservación es el ____.',answer:'cobre',acceptedAnswers:['copper','ion cobre','cu','cu2+'],acceptedDisplay:'cobre (Cu)',explanation:'El hierro y el cobre pueden catalizar reacciones de oxidación. La velocidad y el efecto dependen de su forma química y de las condiciones del alimento.'},
+ {type:'fill',prompt:'Los ____ son la forma más concentrada de almacenamiento energético en el tejido adiposo y se caracterizan por ser hidrófobos.',answer:'lípidos',acceptedAnswers:['lipidos','grasas','triacilglicéridos','triglicéridos'],acceptedDisplay:'lípidos (principalmente triacilglicéridos)',explanation:'Los lípidos almacenan energía de forma concentrada y son hidrófobos. No son los responsables principales de retener agua; esa función depende sobre todo de las proteínas y la estructura muscular.'},
+ {type:'fill',prompt:'En una emulsión cárnica, las proteínas miofibrilares extraídas con sal, especialmente la ____, ayudan a estabilizar la grasa y la textura.',answer:'miosina',acceptedAnswers:['proteínas miofibrilares','proteinas miofibrilares','proteínas cárnicas solubles en sal','proteinas carnicas solubles en sal'],acceptedDisplay:'miosina (proteínas miofibrilares solubles en sal)',explanation:'La miosina y otras proteínas miofibrilares extraídas con sal forman una matriz que ayuda a estabilizar grasa y agua durante el procesamiento y la cocción.'},
+ {type:'fill',prompt:'El hidrocoloide que forma un gel al enlazarse con iones de calcio y puede usarse para crear estructuras gelificadas es el ____.',answer:'alginato',acceptedAnswers:['alginato cálcico','alginato de calcio','calcium alginate','alginatos'],acceptedDisplay:'alginato (gel de alginato cálcico)',explanation:'Los iones de calcio pueden entrecruzar cadenas de alginato y formar un gel. El resultado depende de la formulación y del proceso.'},
+ {type:'fill',prompt:'La técnica que atrapa aceite rico en omega-3 dentro de materiales de pared como proteína de suero, maltodextrina o alginato se llama ____.',answer:'microencapsulación',acceptedAnswers:['microencapsulacion','encapsulación','encapsulacion','microencapsulado'],acceptedDisplay:'microencapsulación (encapsulación)',explanation:'La microencapsulación rodea pequeñas gotas de aceite con materiales de pared y puede protegerlas de la oxidación y facilitar su incorporación al alimento.'},
+ {type:'fill',prompt:'Según la tabla nutricional citada en clase, el perfil con 19.7 g de proteína y 3.1 g de grasa por 100 g aporta aproximadamente ____ kcal por 100 g.',answer:'141',acceptedAnswers:['141 kcal','141 kilocalorías','141 kilocalorias'],acceptedDisplay:'141 kcal/100 g (según la tabla citada)',explanation:'Se pregunta por el valor energético indicado junto a ese perfil, no por identificar una especie: las cifras de composición no bastan por sí solas para identificarla.'},
+ {type:'fill',prompt:'Según la tabla nutricional citada en clase, el perfil con 17.8 g de proteína y 0.1 g de grasa por 100 g aporta aproximadamente ____ kcal por 100 g.',answer:'80',acceptedAnswers:['80 kcal','80 kilocalorías','80 kilocalorias'],acceptedDisplay:'80 kcal/100 g (según la tabla citada)',explanation:'Se pregunta por el valor energético indicado junto a ese perfil. La especie o fuente específica debe verificarse en la tabla original.'},
+ {type:'fill',prompt:'La unidad funcional básica de la contracción muscular, delimitada por dos líneas Z, es el ____.',answer:'sarcómero',acceptedAnswers:['sarcomero'],acceptedDisplay:'sarcómero',explanation:'El sarcómero es la unidad repetitiva de la miofibrilla; su longitud y los cambios post mortem se relacionan con las propiedades de textura.'},
+ {type:'fill',prompt:'Para carne fresca de pH final normal, un rango orientativo a las 24 horas post mortem es ____.',answer:'5.4–5.8',answerRange:{min:5.4,max:5.8},acceptedDisplay:'pH 5.4–5.8 aproximadamente; varía según especie y condiciones',explanation:'El pH final depende de especie, músculo y manejo. Para esta pregunta se acepta cualquier valor entre 5.4 y 5.8.'},
+ {type:'fill',prompt:'La técnica que protege EPA y DHA dentro de una cubierta y puede mejorar su estabilidad y bioaccesibilidad en un alimento se denomina ____.',answer:'microencapsulación',acceptedAnswers:['microencapsulacion','encapsulación','encapsulacion','incorporación de omega 3 microencapsulado','microencapsulación de omega 3'],acceptedDisplay:'microencapsulación de EPA/DHA',explanation:'La microencapsulación puede proteger los lípidos poliinsaturados y ayudar a incorporarlos a alimentos; el efecto sobre vida útil, bioaccesibilidad y sabor depende de la formulación.'},
+ {type:'fill',prompt:'El estrés prolongado puede agotar el glucógeno antes del sacrificio; con poco sustrato para producir lactato, el pH final permanece elevado y aparece el defecto ____.',answer:'dfd',acceptedAnswers:['dark firm dry','dark, firm, dry','carne dfd','oscura firme seca'],acceptedDisplay:'DFD (dark, firm, dry)',explanation:'El agotamiento de glucógeno limita la acidificación post mortem. La carne DFD suele presentar pH final elevado, color oscuro y mayor retención de agua.'},
+ {type:'fill',prompt:'Cuando el hierro de la mioglobina se oxida de Fe2+ a Fe3+, se forma ____ y la superficie puede adquirir un tono pardo.',answer:'metamioglobina',acceptedAnswers:['metmioglobina','metmyoglobin'],acceptedDisplay:'metamioglobina (metmyoglobin)',explanation:'La oxidación del hierro ferroso a férrico forma metamioglobina, asociada al color pardo de la carne.'},
+ {type:'fill',prompt:'En CIELAB, valores L* altos indican una superficie más clara y pueden ser compatibles con carne ____; valores L* bajos indican una superficie más oscura y pueden ser compatibles con carne ____.',answer:'pse dfd',acceptedAnswers:['pálida, oscura','pálida oscura','pse, dfd','pse dfd','pse y dfd','pale soft exudative dark firm dry'],acceptedDisplay:'PSE para L* alto y DFD para L* bajo (orientativo; L* no basta para diagnosticar)',explanation:'L* mide luminosidad. Los valores altos se asocian con aspecto pálido y los bajos con aspecto oscuro, pero la clasificación PSE/DFD requiere evaluar también pH, exudación y otras condiciones.'},
+ {type:'fill',prompt:'La propiedad sensorial asociada con facilidad de masticación y que depende del colágeno, la contracción y la proteólisis post mortem es la ____.',answer:'terneza',acceptedAnswers:['tenderness','suavidad','blandura'],acceptedDisplay:'terneza (tenderness)',explanation:'La terneza depende de la estructura del tejido conectivo, del estado del músculo y de los cambios proteolíticos durante la maduración.'},
+ {type:'fill',prompt:'El parámetro que orienta sobre la acidificación post mortem, la susceptibilidad al deterioro y la aptitud tecnológica de la carne es el ____.',answer:'ph',acceptedAnswers:['p h','pH final','ph final'],acceptedDisplay:'pH final',explanation:'El pH influye en el crecimiento microbiano, el color y la retención de agua; no determina por sí solo todos esos resultados.'},
+ {type:'fill',prompt:'La calidad potencial de la carne se expresa en características del producto después del sacrificio, durante el proceso de ____.',answer:'beneficio',acceptedAnswers:['sacrificio','faena','faenado','slaughter'],acceptedDisplay:'beneficio (sacrificio/faena)',explanation:'La genética y la alimentación influyen antes del sacrificio; el manejo pre-sacrificio y la transformación post mortem también determinan la calidad final.'},
+ {type:'fill',prompt:'Durante la masticación, los compuestos aromáticos que viajan por la vía retronasal alcanzan el epitelio y los ____ olfativos.',answer:'receptores',acceptedAnswers:['receptores olfativos','receptores del olfato','receptores olfatorios','receptores olfativos del epitelio'],acceptedDisplay:'receptores olfativos (epitelio olfatorio)',explanation:'Los compuestos volátiles llegan a la cavidad nasal por la vía retronasal y estimulan el sistema olfativo, contribuyendo al flavor.'},
+ {type:'fill',prompt:'El reposo tranquilo antes del sacrificio ayuda a reducir el estrés y a conservar la reserva muscular de ____ necesaria para la glucólisis post mortem.',answer:'glucógeno',acceptedAnswers:['glucogeno','reserva de glucógeno','glycogen'],acceptedDisplay:'glucógeno muscular',explanation:'Un manejo y reposo adecuados ayudan a reducir estrés y preservar glucógeno. El reposo por sí solo no garantiza reponer las reservas ya agotadas.'},
+ {type:'fill',prompt:'Como referencia de refrigeración para carne fresca, ¿cuál es el límite superior orientativo en °C? ____ °C o menos; verifica siempre la norma local aplicable.',answer:'5',acceptedAnswers:['5 °c','≤5 °c','cinco'],acceptedDisplay:'5 °C o menos (referencia orientativa; la norma local puede establecer otro límite)',explanation:'La temperatura legal de expendio depende de la jurisdicción y del tipo de producto. Aquí se usa ≤5 °C como referencia de refrigeración, no como sustituto de la norma local.'},
+ {type:'fill',prompt:'El agente oxidante gaseoso que se utiliza para desinfección y se descompone principalmente en oxígeno, sin dejar un desinfectante persistente, es el ____.',answer:'ozono',acceptedAnswers:['o3','ozone'],acceptedDisplay:'ozono (O3)',explanation:'El ozono es un oxidante fuerte usado en ciertos procesos de desinfección. Su eficacia y seguridad requieren controlar dosis, exposición y residuos de reacción.'},
+ {type:'fill',prompt:'La tecnología no térmica de altas presiones hidrostáticas puede reducir microorganismos patógenos procurando conservar las propiedades sensoriales. Se denomina procesamiento por ____.',answer:'altas presiones',acceptedAnswers:['altas presiones hidrostáticas','presión hidrostática alta','hpp','high pressure processing','high hydrostatic pressure processing','procesamiento por altas presiones'],acceptedDisplay:'altas presiones hidrostáticas (HPP; high-pressure processing)',explanation:'El procesamiento por altas presiones puede reducir microorganismos con cambios sensoriales limitados, pero el efecto depende del alimento, la presión, el tiempo y el microorganismo.'},
+ {type:'fill',prompt:'Un contenido elevado de ácidos grasos poliinsaturados (PUFA) puede favorecer la ____ de lípidos y generar sabores rancios.',answer:'oxidación',acceptedAnswers:['oxidacion','rancidez','oxidación lipídica','oxidacion lipidica'],acceptedDisplay:'oxidación lipídica (rancidez)',explanation:'Los ácidos grasos poliinsaturados son susceptibles a oxidarse; sus productos pueden producir rancidez y alterar el aroma y el sabor.'}
 ];
-MATURATION_QUESTION_REVISIONS.forEach(({level,index,...revision})=>{
- Object.assign(BANKS[level][index],revision);
+BANKS[1]=BASIC_EXAM_QUESTIONS;
+Object.assign(BANKS[0][16],{
+ prompt:'Durante la maduración post mortem refrigerada, ¿qué par de familias de proteasas endógenas se asocia con la degradación de proteínas musculares?',
+ explanation:'Las calpaínas y las catepsinas son sistemas proteolíticos endógenos vinculados con la maduración; las calpaínas dependientes de calcio tienen un papel principal en la proteólisis miofibrilar.'
+});
+Object.assign(BANKS[3][16],{
+ prompt:'Durante la maduración refrigerada posterior al rigor, se detecta degradación de proteínas miofibrilares y aumenta la terneza. ¿Qué familia de proteasas musculares dependiente de calcio explica principalmente estos cambios?',
+ options:['Calpaínas','Catepsinas','Amilasas','Pepsina y tripsina'],
+ answer:0,
+ explanation:'Las calpaínas dependientes de calcio participan de forma importante en la proteólisis miofibrilar post mortem y favorecen la terneza. Las catepsinas son otra familia endógena, pero no son el sistema dependiente de calcio al que se refiere el caso.'
+});
+function nounWithSpanishArticle(value){
+  if(/^(el|la|los|las|un|una)\s/i.test(value))return value;
+  if(/^(pérdida|rigidez|contracción|formación|separación|decoloración|caída|oxidación|disminución|desnaturalización)\b/i.test(value))return `la ${value}`;
+  if(/^(ablandamiento|cambio|aumento|inicio|acortamiento|consumo|endurecimiento|color|daño|flujo)\b/i.test(value))return `el ${value}`;
+  return value;
+}
+function articleProteinList(value){
+  const normalized=normalizeQuizText(value);
+  if(normalized==='actina y miosina')return 'la actina y la miosina';
+  if(normalized==='colageno y elastina')return 'el colágeno y la elastina';
+  if(normalized==='troponina y tropomiosina')return 'la troponina y la tropomiosina';
+  return value;
+}
+const TF_ASSERTION_TEMPLATES={
+  'Qué función caracteriza al músculo vivo':a=>`La función principal del músculo vivo es ${a}.`,
+  'Qué ocurre cuando se agota el ATP durante el rigor mortis':a=>`Cuando se agota el ATP durante el rigor mortis, ${a}.`,
+  'Qué pigmento determina gran parte del color de la carne':a=>`El pigmento que determina gran parte del color de la carne es la ${a}.`,
+  'Qué es el rigor de descongelación':a=>`El rigor de descongelación se caracteriza por ${nounWithSpanishArticle(a)}.`,
+  'Qué se entiende por carne en el enfoque del material':a=>`En el enfoque del material, la carne se define como ${a}.`,
+  'Qué caracteriza la fase pre-rigor':a=>normalizeQuizText(a)==='musculo flexible con atp residual'
+   ?'Antes del rigor, el músculo permanece flexible y conserva ATP residual.'
+   :`La fase pre-rigor se caracteriza por ${a}.`,
+  'Qué estado de mioglobina produce rojo brillante al unirse con oxígeno':a=>`Al unirse con oxígeno, la forma de mioglobina que produce rojo brillante es la ${a}.`,
+  'Qué puede causar el rigor de descongelación en la carne':a=>`El rigor de descongelación puede provocar ${nounWithSpanishArticle(a)}.`,
+  'Cuáles son las proteínas contráctiles principales':a=>`Las proteínas contráctiles principales del músculo son ${articleProteinList(a)}.`,
+  'Qué caracteriza la fase post-rigor':a=>`La fase post-rigor corresponde a una etapa marcada por ${nounWithSpanishArticle(a)}.`,
+  'Qué estado de mioglobina se asocia con tono púrpura':a=>`El tono púrpura de la carne se asocia con la ${a}.`,
+  'Para qué se utiliza la estimulación eléctrica de la canal':a=>`La estimulación eléctrica de la canal se utiliza para ${a}.`,
+  'Qué proteínas cumplen función reguladora en el músculo':a=>`Las principales proteínas reguladoras de la contracción muscular son ${articleProteinList(a)}.`,
+  'Qué enzimas participan en la maduración descrita':a=>`En la maduración de la carne participan las enzimas ${a}.`,
+  'Qué estado de mioglobina se asocia con color marrón':a=>`El color marrón de la carne se asocia con la ${a}.`,
+  'Qué ventaja tecnológica ofrece la carne pre-rigor en embutidos':a=>`En la elaboración de embutidos, la carne pre-rigor puede ofrecer ${a}.`,
+  'Cuál de estas estructuras es una proteína estructural':a=>`Una proteína estructural del músculo es el ${a}.`,
+  'Qué ion activa las calpaínas según el material':a=>`El ion que activa las calpaínas es el ${a}.`,
+  'Qué cambio químico convierte Fe2+ en Fe3+':a=>`La conversión de Fe2+ en Fe3+ es una reacción de ${a}.`,
+  'Qué sal se incorpora en el proceso de solubilización descrito':a=>`La sal incorporada durante el proceso de solubilización es el ${a}.`,
+  'Qué evento interrumpe el aporte sanguíneo de oxígeno tras el sacrificio':a=>`Tras el sacrificio, el aporte sanguíneo de oxígeno se interrumpe por el ${a}.`,
+  'Qué estructura sarcomérica degradan las calpaínas':a=>`Las calpaínas degradan estructuras musculares y sarcoméricas como ${a}.`,
+  'Qué efecto tiene retirar el oxígeno mediante vacío':a=>`El envasado al vacío, al retirar oxígeno, ${a}.`,
+  'Qué resultado se busca al solubilizar miosina en pastas finas':a=>`Al solubilizar miosina en pastas finas se busca formar ${a}.`,
+  'Qué compuesto puede originarse a partir de histidina durante deterioro':a=>`Durante el deterioro, la histidina puede transformarse en ${a}.`,
+  'Qué compuesto se acumula y contribuye al descenso del pH':a=>`El compuesto que se acumula y contribuye al descenso del pH es el ${a}.`,
+  'Qué defecto se asocia con estrés agudo y caída rápida del pH':a=>`El estrés agudo y la caída rápida del pH pueden causar el defecto ${a}.`,
+  'Qué gas de MAP ayuda a mantener el color rojo por oxigenación':a=>`En MAP, el gas que favorece el color rojo por oxigenación es ${a}.`,
+  'Qué compuesto se relaciona con la degradación de lisina':a=>`Durante el deterioro, la lisina puede dar lugar a ${a}.`,
+  'Qué compuesto se relaciona con ornitina':a=>`La ornitina puede convertirse en ${a}.`,
+  'Cuál es aproximadamente el pH del músculo vivo':a=>`El pH del músculo vivo es aproximadamente ${a}.`,
+  'Qué defecto se asocia con estrés crónico y glucógeno agotado':a=>`El estrés crónico con agotamiento de glucógeno se asocia con el defecto ${a}.`,
+  'Qué gas de MAP tiene efecto bacteriostático':a=>`En MAP, el gas con efecto bacteriostático es ${a}.`,
+  'A qué valor aproximado llega el pH final normal descrito en clase':a=>`El pH final normal descrito en clase se aproxima a ${a}.`,
+  'Cómo se describe visualmente la carne PSE':a=>`La carne PSE se describe como ${a}.`,
+  'Qué función cumple el nitrógeno en MAP':a=>`En MAP, el nitrógeno funciona como ${a}.`,
+  'Qué objetivo microbiológico tiene la refrigeración postmortal':a=>`La refrigeración post mortem busca ${a}.`,
+  'Qué sucede con la carga neta proteica cerca del punto isoeléctrico':a=>`Cerca del punto isoeléctrico, la carga neta de las proteínas ${a}.`,
+  'Cómo se describe la carne DFD':a=>`La carne DFD se caracteriza por ser ${a}.`,
+  'Qué gas puede fijar un color rojo estable y requiere regulación':a=>`El gas que puede fijar un color rojo estable y cuyo uso requiere regulación es ${a}.`,
+  'Cuál es el orden general del flujo de faenado resumido en clase':a=>`El flujo general de faenado sigue este orden: ${a.replace(/^atronado\b/i,'aturdimiento')}.`,
+  'Qué ocurre con la capacidad de retención de agua cerca de pH 5.4':a=>`Cerca de pH 5.4, la capacidad de retención de agua ${a}.`,
+  'Qué pH final orientativo se asocia a DFD en la presentación':a=>`En la presentación, el pH final orientativo asociado con DFD es ${a}.`,
+  'Qué es el acortamiento por frío':a=>`El acortamiento por frío consiste en ${a}.`,
+  'Qué etapa verifica condiciones sanitarias de la canal':a=>`La verificación de las condiciones sanitarias de la canal se realiza durante la etapa de ${a}.`,
+  'Qué significa CRA':a=>`CRA significa ${a}.`,
+  'Qué pH final orientativo se asocia a PSE':a=>`Un pH final orientativo asociado con carne PSE es ${a}.`,
+  'Qué mecanismo se altera durante el acortamiento por frío':a=>`Durante el acortamiento por frío puede alterarse el funcionamiento de ${a}.`,
+  'Qué se elimina de la canal para mejorar presentación y control':a=>`Para mejorar la presentación y el control sanitario de la canal, se retiran ${a}.`,
+  'Qué corte bovino se relaciona con el músculo longissimus dorsi':a=>`El músculo longissimus dorsi corresponde a la zona conocida como ${a}.`,
+  'Qué uso culinario se sugiere para lagarto en la tabla':a=>`Según la tabla, la preparación recomendada para el lagarto es ${a}.`,
+  'Qué región anatómica incluye la grupa':a=>`La grupa corresponde a la región anatómica ${a}.`,
+  'Qué plano divide la canal en dos mitades derecha e izquierda':a=>`El plano que divide la canal en mitades derecha e izquierda es el ${a}.`,
+  'Qué significa medial en la descripción anatómica':a=>`En anatomía, “medial” indica una dirección ${a}.`,
+  'Qué corte se obtiene de la separación del cuarto trasero y contiene cortes como cuadril y rueda':a=>`El conjunto que incluye cortes como cuadril y rueda se denomina ${a}.`,
+  'Qué base ósea se asocia al jamón porcino':a=>`La base ósea asociada al jamón porcino comprende ${a}.`,
+  'La acidificación post mortem':a=>`La acidificación post mortem ocurre por ${a}.`,
+  'Qué cambio sensorial se asocia a la proteólisis de maduración':a=>{
+   const phrase=/^(aumento|incremento|formación|pérdida|disminución)\b/i.test(a)?`${/^(aumento|incremento)\b/i.test(a)?'el':'la'} ${a}`:a;
+   return `Una consecuencia sensorial de la proteólisis durante la maduración es ${phrase}.`;
+  },
+  'Qué significa MAP en envasado cárnico':a=>`En el envasado cárnico, MAP significa ${a}.`,
+  'Qué ruta energética predomina cuando falta oxígeno':a=>`Cuando falta oxígeno, la ruta energética que predomina es ${/^ciclo\b/i.test(a)?'el':'la'} ${a}.`,
+  'Qué corte argentino se sugiere para asar y plancha junto con bife angosto':a=>`En la tabla, el corte sugerido para asar o cocinar a la plancha junto con el bife angosto es ${a}.`
+};
+function rewriteTrueFalseAssertion(text){
+  const separator=' se relaciona con ';
+  const splitAt=text.lastIndexOf(separator);
+  if(splitAt<0)return text;
+  const stem=text.slice(0,splitAt).trim();
+  const answer=text.slice(splitAt+separator.length).trim().replace(/[.!?]+$/,'');
+  const normalizedAnswer=normalizeQuizText(answer);
+  if(stem==='Qué función cumple el nitrógeno en MAP'){
+   if(normalizedAnswer==='gas inerte de relleno')return 'En MAP, el nitrógeno actúa como un gas inerte de relleno.';
+   if(normalizedAnswer==='oxida el pigmento')return 'En MAP, el nitrógeno se encarga de oxidar el pigmento.';
+   if(normalizedAnswer==='aporta acidez al musculo')return 'En MAP, el nitrógeno aporta acidez al músculo.';
+  }
+  if(stem==='Qué región anatómica incluye la grupa'){
+   const region=answer.match(/^región\s+(.+)$/i);
+   if(region)return `La grupa se ubica en la región ${region[1]}.`;
+  }
+  if(stem==='Qué significa medial en la descripción anatómica'){
+   if(normalizedAnswer==='hacia el plano medio')return 'En anatomía, “medial” indica una ubicación hacia el plano medio.';
+   if(normalizedAnswer==='alejado del plano medio')return 'En anatomía, “medial” indica una ubicación alejada del plano medio.';
+  }
+  if(stem==='Qué uso culinario se sugiere para lagarto en la tabla'){
+   if(answer==='moler o sudar')return 'La tabla recomienda usar el lagarto molido o en preparaciones de cocción húmeda.';
+   if(answer==='solo plancha rápida')return 'La tabla recomienda cocinar el lagarto únicamente a la plancha y en una cocción rápida.';
+   if(answer==='solo curado en seco')return 'La tabla recomienda curar el lagarto en seco, sin cocinarlo.';
+   if(answer==='únicamente sashimi')return 'La tabla recomienda consumir el lagarto únicamente como sashimi.';
+  }
+  const template=TF_ASSERTION_TEMPLATES[stem];
+  return template?template(answer):text;
+}
+BANKS.forEach(bank=>{
+  bank.forEach(q=>{
+   if(q.type!=='tf4'&&q.type!=='tf6')return;
+   q.items.forEach(item=>{item.text=rewriteTrueFalseAssertion(item.text)});
+  });
 });
 const CLEAR_EXPLANATIONS=[
  {
@@ -436,8 +573,9 @@ BANKS.flat().forEach(question=>{
 });
 const ACRONYM_MEANINGS={
  ATP:'adenosine triphosphate',ADP:'adenosine diphosphate',CRA:'water-holding capacity',
+ EPA:'eicosapentaenoic acid',DHA:'docosahexaenoic acid',PUFA:'polyunsaturated fatty acids',
  PSE:'pale, soft, exudative',DFD:'dark, firm, dry',
- MAP:'modified atmosphere packaging',CIELab:'International Commission on Illumination color space',
+ MAP:'modified atmosphere packaging',HPP:'high-pressure processing',CIELab:'International Commission on Illumination color space',
  'E.E.':'electrical stimulation',aw:'water activity',
  ETA:'foodborne illness',ETAs:'foodborne illnesses',
  SENASA:'National Agrarian Health Service of Peru',PCC:'critical control point',
@@ -541,22 +679,22 @@ function expandQuizTerms(value,seen,excludedTerms=[]){
  });
 }
 const levelNames=['Principiante','Básico','Intermedio','Avanzado','Experto'];
-const levelDesc=['Conceptos y definiciones fundamentales','Términos técnicos y completar conceptos','Relaciones de verdadero o falso','Casos aplicados y diagnóstico técnico','Análisis experto de afirmaciones complejas'];
+const levelDesc=['Conceptos y definiciones fundamentales','Preguntas de examen y respuestas abiertas','Afirmaciones para evaluar como V o F','Casos aplicados y diagnóstico técnico','Análisis experto de afirmaciones complejas'];
 let current=[],idx=0,score=0,lives=5,correct=0,incorrect=0,correctStreak=0,answered=false,player='',level=0,selected=null,pendingCloudScore=null;
 let pendingCloudScoreRevision=0,cloudScoreWrite=null,pendingCloudSaveError='';
 const $=id=>document.getElementById(id);
 function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 767px)').matches}
 function renderLevels(){ $('levels').innerHTML=levelNames.map((n,i)=>`<button class="level" onclick="startGame(${i})"><b>${i+1}. ${n}</b><span>${levelDesc[i]}</span></button>`).join(''); }
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
-function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,20);idx=0;score=0;lives=5;correct=0;incorrect=0;correctStreak=0;show('game');renderQuestion();saveScore()}
+function startGame(l){const enteredName=$('player').value.trim();if(enteredName.length<2){alert('Ingresa un nombre o apodo de al menos 2 caracteres.');$('player').focus();return;}player=enteredName;level=l;current=shuffle(BANKS[l]).slice(0,l===1?BANKS[l].length:20);idx=0;score=0;lives=5;correct=0;incorrect=0;correctStreak=0;show('game');renderQuestion();saveScore()}
 function show(id){['home','game','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
 function renderQuestion(){
  answered=false;selected=null;
  const q=current[idx];q.displaySeen=new Set();q.suppressedTerms=answerRevealingTerms(q);if(q.items)q.user={};
- $('levelName').textContent=levelNames[level];$('progressText').textContent=`${idx+1}/20`;
+ $('levelName').textContent=levelNames[level];$('progressText').textContent=`${idx+1}/${current.length}`;
  $('score').textContent=score;$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(5-lives);
- $('progress').style.width=`${idx/20*100}%`;
- $('qtype').textContent=({mc:'SELECCIÓN MÚLTIPLE · 4 ALTERNATIVAS',fill:'COMPLETA CON UNA PALABRA O TÉRMINO',tf4:'VERDADERO O FALSO · 4 AFIRMACIONES',case:'CASO APLICADO · ANÁLISIS TÉCNICO',tf6:'EXPERTO · 6 AFIRMACIONES V/F'})[q.type];
+ $('progress').style.width=`${idx/current.length*100}%`;
+ $('qtype').textContent=({mc:'SELECCIÓN MÚLTIPLE · 4 ALTERNATIVAS',fill:'RESPUESTA ABIERTA',tf4:'VERDADERO O FALSO · 4 AFIRMACIONES',case:'CASO APLICADO · ANÁLISIS TÉCNICO',tf6:'EXPERTO · 6 AFIRMACIONES V/F'})[q.type];
  $('prompt').textContent=expandQuizTerms(q.prompt,q.displaySeen,q.suppressedTerms);
  $('feedback').className='hidden';$('feedback').innerHTML='';
  $('submit').classList.remove('hidden');$('submit').disabled=false;$('next').classList.add('hidden');
@@ -588,6 +726,21 @@ function toggleHint(){
 }
 function choose(i){selected=i;document.querySelectorAll('.option').forEach(b=>b.classList.toggle('selected',Number(b.dataset.i)===i))}
 function chooseTF(i,v){const q=current[idx];q.user=q.user||{};q.user[i]=v;$('v'+i).classList.toggle('active',v);$('f'+i).classList.toggle('active',!v)}
+function isAcceptedFillAnswer(q,value){
+ const normalized=normalizeQuizText(value);
+ const accepted=[q.answer,...(q.acceptedAnswers||[])].some(answer=>normalizeQuizText(answer)===normalized);
+ if(accepted)return true;
+ if(!q.answerRange)return false;
+ const numbers=String(value).match(/[-+]?\d+(?:[.,]\d+)?/g)||[];
+ if(numbers.length!==1)return false;
+ const number=Number(numbers[0].replace(',','.'));
+ return Number.isFinite(number)&&number>=q.answerRange.min&&number<=q.answerRange.max;
+}
+function acceptedFillDisplay(q){
+ if(q.acceptedDisplay)return q.acceptedDisplay;
+ const answers=[q.answer,...(q.acceptedAnswers||[])];
+ return [...new Set(answers)].join(' / ');
+}
 function submitAnswer(){
  if(answered)return;
  const q=current[idx];let ok=false,detail='',streakMessage='';
@@ -598,11 +751,10 @@ function submitAnswer(){
   const correctOption=escapeHTML(expandQuizTerms(q.options[q.answer],q.displaySeen));
   if(!ok)detail=`<p>La respuesta correcta es <b>${correctOption}</b>.</p>`;
  }else if(q.type==='fill'){
-  const raw=$('fillAnswer').value.trim();const val=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
-  if(!val){alert('Escribe tu respuesta.');return}
-  const ans=q.answer.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
-  ok=val===ans;$('fillAnswer').disabled=true;
-  if(!ok)detail=`<p>La respuesta correcta es <b>${escapeHTML(expandQuizTerms(q.answer,q.displaySeen))}</b>.</p>`;
+  const raw=$('fillAnswer').value.trim();
+  if(!normalizeQuizText(raw)){alert('Escribe tu respuesta.');return}
+  ok=isAcceptedFillAnswer(q,raw);$('fillAnswer').disabled=true;
+  if(!ok)detail=`<p>Se acepta: <b>${escapeHTML(expandQuizTerms(acceptedFillDisplay(q),q.displaySeen))}</b>.</p>`;
  }else{
   const user=q.user||{};
   if(Object.keys(user).length!==q.items.length){alert('Marca V o F en todas las afirmaciones.');return}
@@ -627,14 +779,14 @@ function submitAnswer(){
   :`${explanation} ${detail}`;
  $('feedback').innerHTML=`<b>${ok?'¡Correcto! +10 puntos.':'Error.'}</b><br>${streakMessage?`<p>${streakMessage}</p>`:''}${feedbackBody}`;
  $('submit').classList.add('hidden');$('next').classList.remove('hidden');
- $('next').textContent=lives===0||level===levelNames.length-1&&idx===19
+ $('next').textContent=lives===0||level===levelNames.length-1&&idx===current.length-1
   ?'Ver resultado'
-  :idx===19?`Continuar a ${levelNames[level+1]}`:'Siguiente pregunta';
+  :idx===current.length-1?`Continuar a ${levelNames[level+1]}`:'Siguiente pregunta';
 }
 function nextQuestion(){
  if(!answered)return;
  if(lives===0){finish();return}
- if(idx===19){
+ if(idx===current.length-1){
   if(level===levelNames.length-1){finish(true);return}
   level++;
   current=shuffle(BANKS[level]).slice(0,20);
